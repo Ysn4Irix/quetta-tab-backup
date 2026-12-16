@@ -76,7 +76,8 @@ jobs:
           PY
 
       - name: Type check status
-        run: echo "Type check: N/A (plain JavaScript MV3 extension; syntax verified via node --check)."
+        run: |
+          echo "Type check: N/A (plain JavaScript MV3 extension; syntax verified via node --check)."
 
       - name: Run simulated API tests
         run: npm test
