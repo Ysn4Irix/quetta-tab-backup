@@ -12,6 +12,7 @@ A small Manifest V3 browser extension for Quetta Browser on Android. It captures
 - Edit `extension/`, the exact source delivered with v1.1.
 - To install, use the versioned extension ZIP inside `releases/`, not the outer project archive.
 - Refer to [docs/ANDROID_TEST_PLAN.md](docs/ANDROID_TEST_PLAN.md) for device test steps.
+- Refer to [docs/ci-cd.md](docs/ci-cd.md) for GitHub Actions CI/CD and tag-release workflows.
 
 ## Development
 

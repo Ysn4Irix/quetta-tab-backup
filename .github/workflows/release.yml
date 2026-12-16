@@ -1,0 +1,132 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Verify, Build, and Publish Release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Prepare cache directories
+        run: mkdir -p ~/.npm ~/.cache/pip
+
+      - name: Cache toolchain directories
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.npm
+            ~/.cache/pip
+          key: ${{ runner.os }}-toolchain-${{ hashFiles('package.json', 'scripts/build.py') }}
+          restore-keys: |
+            ${{ runner.os }}-toolchain-
+
+      - name: Verify tag matches manifest and package versions
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          tag = os.environ["GITHUB_REF_NAME"]
+          tag_version = tag[1:] if tag.startswith("v") else tag
+          manifest_version = json.loads(Path("extension/manifest.json").read_text(encoding="utf-8"))["version"]
+          package_version = json.loads(Path("package.json").read_text(encoding="utf-8"))["version"]
+
+          if tag_version != manifest_version or tag_version != package_version:
+              raise SystemExit(
+                  f"Tag version ({tag_version}) must match extension/manifest.json ({manifest_version}) "
+                  f"and package.json ({package_version})."
+              )
+          print(f"Verified release version {tag_version}")
+          PY
+
+      - name: Run checks, tests, and production build
+        run: |
+          npm run check
+          npm test
+          python3 scripts/build.py
+
+      - name: Verify archive root and extract changelog notes
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import zipfile
+          from pathlib import Path
+
+          tag = os.environ["GITHUB_REF_NAME"]
+          version = tag[1:] if tag.startswith("v") else tag
+          archive = Path("dist") / f"Quetta_Local_Tab_Backup_v{version}.zip"
+          if not archive.is_file():
+              raise SystemExit(f"Built ZIP not found: {archive}")
+          with zipfile.ZipFile(archive) as zf:
+              if zf.testzip() is not None or "manifest.json" not in zf.namelist():
+                  raise SystemExit("Invalid extension ZIP: manifest.json missing from root")
+
+          notes = ""
+          heading_re = re.compile(rf"^##\s+\[?{re.escape(version)}\]?(?:\s|$)")
+          for rel in ("CHANGELOG.md", "docs/CHANGELOG.md"):
+              path = Path(rel)
+              if not path.is_file():
+                  continue
+              lines = path.read_text(encoding="utf-8").splitlines()
+              capturing = False
+              collected = []
+              for line in lines:
+                  if capturing and line.startswith("## "):
+                      break
+                  if not capturing and heading_re.match(line):
+                      capturing = True
+                      continue
+                  if capturing:
+                      collected.append(line)
+              if collected:
+                  notes = "\n".join(collected).strip()
+                  break
+
+          Path("release_notes.md").write_text(notes + ("\n" if notes else ""), encoding="utf-8")
+          print("Release notes extracted:" if notes else "No matching changelog heading; will use generated notes.")
+          PY
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          VERSION="${TAG#v}"
+          ARCHIVE="dist/Quetta_Local_Tab_Backup_v${VERSION}.zip"
+          FLAGS=()
+          if [[ "$TAG" == *-* ]]; then
+            FLAGS+=(--prerelease)
+          fi
+          if [[ -s release_notes.md ]]; then
+            gh release create "$TAG" "$ARCHIVE" --title "$TAG" --notes-file release_notes.md "${FLAGS[@]}"
+          else
+            gh release create "$TAG" "$ARCHIVE" --title "$TAG" --generate-notes "${FLAGS[@]}"
+          fi
