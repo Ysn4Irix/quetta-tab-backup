@@ -24,7 +24,7 @@ Runs only when a version tag matching `v*` is pushed (e.g., `v1.1.0` or `v1.2.0`
 1. Verifies `CRX_PRIVATE_KEY_PEM` is set in GitHub Secrets and the pushed tag version matches both `extension/manifest.json` and `package.json`.
 2. Runs `npm run check`, `node --check` on tests, `py_compile`, `npm test`, `python3 scripts/build.py`, and `python3 scripts/build_crx.py` (signed with `CRX_PRIVATE_KEY_PEM`), confirming both `Quetta_Local_Tab_Backup_v<version>.zip` (`manifest.json` at root) and `Quetta_Local_Tab_Backup_v<version>.crx` (`Cr24` CRX3 header).
 3. Extracts the required `## [<version>]` section from root `CHANGELOG.md` (fails if missing or empty).
-4. Publishes a GitHub Release with `gh release create` using `secrets.GITHUB_TOKEN`, attaching both the `.zip` and `.crx` artifacts from `dist/` (and marking pre-releases automatically when the tag contains `-`).
+4. Publishes (or updates if the tag release already exists) the GitHub Release via `gh release create` or `gh release upload --clobber` + `gh release edit` using `secrets.GITHUB_TOKEN`, attaching both the `.zip` and `.crx` artifacts from `dist/` (and marking pre-releases automatically when the tag contains `-`).
 
 ### Preparing a Version Tag
 1. Generate a persistent signing key once (never commit it; `*.pem` is gitignored):
