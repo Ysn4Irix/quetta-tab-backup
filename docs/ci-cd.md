@@ -26,6 +26,12 @@ Runs only when a version tag matching `v*` is pushed (e.g., `v1.1.0` or `v1.2.0`
 3. Extracts the required `## [<version>]` section from root `CHANGELOG.md` (fails if missing or empty).
 4. Publishes a GitHub Release with `gh release create` using `secrets.GITHUB_TOKEN`, attaching the built ZIP from `dist/` (and marking pre-releases automatically when the tag contains `-`).
 
+### Preparing a Version Tag
+Before pushing a `vX.Y.Z` tag (otherwise `release.yml` fails the version check):
+1. Update `"version"` in `extension/manifest.json` and `package.json` to `X.Y.Z`.
+2. Move `[Unreleased]` entries under `## [X.Y.Z] - YYYY-MM-DD` in `CHANGELOG.md` (keeping `## [Unreleased]`).
+3. Commit and push `main`, then create and push tag `vX.Y.Z` on that release commit.
+
 ## Security and Maintenance Conventions
 
 - **Action Pinning:** All third-party GitHub Actions are pinned to full 40-character commit SHAs.

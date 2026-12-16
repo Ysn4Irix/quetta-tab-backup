@@ -2,9 +2,9 @@
 
 A small Manifest V3 browser extension for Quetta Browser on Android. It captures regular open tab URLs and saves timestamped TXT snapshots locally. The extension needs no root, external server, account, or network request.
 
-**Current source:** v1.1.1 (wake/activity-aware scheduling and reliability fixes).
+**Current source:** v1.2.0 (wake/activity-aware scheduling, `worker.js` recovery/rollback fixes, archive icon, and crisp tool UI).
 
-**Verification:** The user reported that `v1.0` worked and approved `v1.1.0` on-device test results. The `v1.1.1` fixes in `extension/worker.js` passed simulated API tests (`npm test`) and still require on-device verification.
+**Verification:** The user reported that `v1.0` worked and approved `v1.1.0` on-device test results. The `v1.1.1` `worker.js` fixes and `v1.2.0` icon/UI polish passed simulated API tests (`npm test`) and a desktop mock-harness browser check, and still require on-device verification.
 
 ## Start here
 
@@ -41,7 +41,7 @@ The requested download destination is `Quetta_Backups/` under Quetta's default d
 ## Layout
 
 ```
-extension/              Current extension source (v1.1.1)
+extension/              Current extension source (v1.2.0)
 legacy/v1.0/extension/   Original v1.0 source
 releases/                Original installable v1.0 and v1.1 ZIPs
 tests/                   Dependency-free simulated API tests

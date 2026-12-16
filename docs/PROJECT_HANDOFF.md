@@ -8,7 +8,8 @@ The intended backup is URL recovery following a session/tab loss, not cookies, l
 
 - **1.0.0:** initial daily alarm scheduler, manual snapshot, five-minute alarm test. User reported it worked; exact tab count, device logs and locked-screen test results were not provided.
 - **1.1.0:** persists a due timestamp, stops creating all alarms, and checks on device or browser activity. Adds idle permission. Both original installable releases are included. The user approved `v1.1.0` on-device test results.
-- **1.1.1:** centralized daily download failure rollback inside `checkDownload` (so late failures discovered via panel `refresh`/`activity` also restore `nextDailyAt`) and added startup/due recovery (`recoverRunning`) for interrupted `"running"` jobs. Verified with simulated API tests; on-device verification for 1.1.1 fixes pending.
+- **1.1.1:** centralized daily download failure rollback inside `checkDownload` (so late failures discovered via panel `refresh`/`activity` also restore `nextDailyAt`) and added startup/due recovery (`recoverRunning`) for interrupted `"running"` jobs. Verified with simulated API tests.
+- **1.2.0:** added local PNG extension icons (`extension/icons/icon-{16,32,48,128}.png`), centralized copy in `extension/strings.js`, and rebuilt `panel.html`/`panel.css`/`panel.js` against `DESIGN.md`. On-device verification for 1.1.1/1.2.0 changes pending.
 
 ## Architecture
 
@@ -55,7 +56,7 @@ UTF-8 TXT: comment lines with timestamp/trigger/due time/count, followed by one 
 5. No restore UI, adjustable interval, encryption or retention configuration. These were not required. Add only with user agreement.
 
 ## Recommended development priorities
-Keep changes targeted and evidence-driven; don't add broad permissions or desktop-only features without a clear need. Verify the `v1.1.1` `worker.js` recovery/rollback fixes on-device.
+Keep changes targeted and evidence-driven; don't add broad permissions or desktop-only features without a clear need. Verify the `v1.1.1`/`v1.2.0` changes on-device.
 
 ## Reference documentation used during development
 

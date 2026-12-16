@@ -31,7 +31,7 @@ Keep the user's regular Quetta Android tabs safe in timestamped, local URL backu
 - Update relevant tests and docs after behavior changes. Run npm run check, npm test, and scripts/build.py; confirm manifest.json is at the install ZIP root.
 
 ## Verification and next step
-The user reported v1.0 worked and approved v1.1.0 on-device test results. Verify the v1.1.1 worker.js fixes in extension/ on-device (see docs/ANDROID_TEST_PLAN.md). Build any future release as a new versioned ZIP.
+The user reported v1.0 worked and approved v1.1.0 on-device test results. Verify the v1.1.1 worker.js fixes and v1.2.0 icon/UI polish in extension/ on-device (see docs/ANDROID_TEST_PLAN.md). Build any future release as a new versioned ZIP.
 
 <!-- ag-init:rule:github-cicd:start -->
 ## GitHub CI/CD & Release Management
@@ -87,7 +87,7 @@ Local commits and local repository maintenance need no approval. These need expl
 - **Package manager:** npm (zero external dependencies; no lockfile)
 - **Commands:** install `none (zero dependencies)` · dev `Load extension/ unpacked or build ZIP` · test `npm test` · lint `npm run check` · typecheck `N/A (plain JS)` · format `N/A` · build `py -3 scripts/build.py` (or `npm run build`)
 - **Environment:** None required (local-only extension; no backend, secrets, or network calls)
-- **Key directories:** `extension/` (current v1.1.1 source + unreleased icon/UI polish), `legacy/v1.0/` (original v1.0 rollback baseline), `releases/` (original v1.0 and v1.1 ZIPs), `tests/` (simulated API tests), `scripts/` (ZIP build and icon scripts), `.github/workflows/` (CI and tag-release workflows), `docs/` (handoff, CI/CD, validation, Android test plan, plans), `DESIGN.md` (UI/icon design tokens), `CHANGELOG.md` (Keep a Changelog), `dist/` (build output, gitignored)
+- **Key directories:** `extension/` (current v1.2.0 source), `legacy/v1.0/` (original v1.0 rollback baseline), `releases/` (original v1.0 and v1.1 ZIPs), `tests/` (simulated API tests), `scripts/` (ZIP build and icon scripts), `.github/workflows/` (CI and tag-release workflows), `docs/` (handoff, CI/CD, validation, Android test plan, plans), `DESIGN.md` (UI/icon design tokens), `CHANGELOG.md` (Keep a Changelog), `dist/` (build output, gitignored)
 - **Deployment target:** Quetta Browser on Android (local extension ZIP import with `manifest.json` at archive root)
 - **Dev OS / shell:** Windows · PowerShell (follow AG Kit `powershell-windows` conventions; avoid bash-only syntax in scripts and docs unless CI runs it)
 <!-- ag-init:rule:project-profile:end -->

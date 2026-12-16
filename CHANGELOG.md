@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-16
+
 ### Added
 - Generated local PNG extension icons (`extension/icons/icon-{16,32,48,128}.png`) via `scripts/generate_icons.py` and wired them into `extension/manifest.json` (`icons` and `action.default_icon`) and `extension/panel.html`.
 - Added `DESIGN.md` (`Local Tab Backup — Crisp Tool`) and centralized UI copy in `extension/strings.js` (`npm run check` updated to include `extension/strings.js`).
