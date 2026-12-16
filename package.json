@@ -1,6 +1,6 @@
 {
   "name": "quetta-local-tab-backup",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "description": "No-root, local-only Quetta Android tab URL backup extension",
   "scripts": {

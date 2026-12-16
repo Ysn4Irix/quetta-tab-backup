@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-16
+
 ### Fixed
 - Roll back `nextDailyAt` to `run.scheduledAt` whenever `checkDownload` detects a failed `"daily"` download (including panel `refresh` and `activity` checks, not only `downloads.onChanged`).
 - Persist `file` before invoking `chrome.downloads.download` and recover interrupted `"running"` jobs via `recoverRunning` during startup and due checks (matching recent downloads when available, or marking unmatched jobs as `"error"` to avoid stuck `"running"` status or duplicate backups).

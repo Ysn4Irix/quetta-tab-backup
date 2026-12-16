@@ -1,4 +1,4 @@
-Local Tab Backup v1.1.0 — wake/activity-only scheduling
+Local Tab Backup v1.1.1 — wake/activity-only scheduling
 
 Changes from 1.0:
 - 24-hour due time is stored locally and survives worker/browser restarts.
