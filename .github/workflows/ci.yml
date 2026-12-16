@@ -51,7 +51,8 @@ jobs:
           npm run check
           node --check tests/legacy.test.cjs
           node --check tests/wake.test.cjs
-          python3 -m py_compile scripts/build.py
+          node --check tests/crx.test.cjs
+          python3 -m py_compile scripts/build.py scripts/build_crx.py scripts/generate_icons.py
           ruby -e "require 'yaml'; Dir['.github/workflows/*.yml'].each { |f| YAML.safe_load(File.read(f)) }; puts 'Workflow YAML OK'"
 
       - name: Format, manifest, and changelog check
@@ -99,6 +100,10 @@ jobs:
           ):
               if not Path(baseline).is_file():
                   raise SystemExit(f"Rollback baseline missing: {baseline}")
+
+          for secret_file in Path(".").rglob("*.pem"):
+              if ".git" not in secret_file.parts and ".agents" not in secret_file.parts:
+                  raise SystemExit(f"Private key file must not be in repository: {secret_file}")
 
           TEXT_SUFFIXES = {".js", ".cjs", ".mjs", ".json", ".html", ".css", ".txt", ".md", ".py", ".yml", ".yaml"}
           for pattern in ("CHANGELOG.md", "README.md", "extension/**/*", "tests/**/*", "scripts/**/*", "docs/**/*", ".github/**/*"):

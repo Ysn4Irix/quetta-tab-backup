@@ -85,7 +85,7 @@ Local commits and local repository maintenance need no approval. These need expl
 - **Purpose:** No-root, local-only Manifest V3 browser extension for Quetta Android that saves timestamped TXT snapshots of regular open tab URLs after device wake or browser activity (24-hour minimum interval).
 - **Stack / runtime:** Plain JavaScript (MV3 service worker & DOM), HTML, CSS; Node.js (>=18) for syntax checks and simulated tests; Python 3 (3.9+, `scripts/build.py`) for ZIP packaging.
 - **Package manager:** npm (zero external dependencies; no lockfile)
-- **Commands:** install `none (zero dependencies)` · dev `Load extension/ unpacked or build ZIP` · test `npm test` · lint `npm run check` · typecheck `N/A (plain JS)` · format `N/A` · build `py -3 scripts/build.py` (or `npm run build`)
+- **Commands:** install `none (zero dependencies)` · dev `Load extension/ unpacked or build ZIP/CRX3` · test `npm test` · lint `npm run check` · typecheck `N/A (plain JS)` · format `N/A` · build `py -3 scripts/build.py` (or `npm run build`; plus `py -3 scripts/build_crx.py --key <pem>` for signed CRX3)
 - **Environment:** None required (local-only extension; no backend, secrets, or network calls)
 - **Key directories:** `extension/` (current v1.2.0 source), `legacy/v1.0/` (original v1.0 rollback baseline), `releases/` (original v1.0 and v1.1 ZIPs), `tests/` (simulated API tests), `scripts/` (ZIP build and icon scripts), `.github/workflows/` (CI and tag-release workflows), `docs/` (handoff, CI/CD, validation, Android test plan, plans), `DESIGN.md` (UI/icon design tokens), `CHANGELOG.md` (Keep a Changelog), `dist/` (build output, gitignored)
 - **Deployment target:** Quetta Browser on Android (local extension ZIP import with `manifest.json` at archive root)

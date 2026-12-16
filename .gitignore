@@ -1,4 +1,6 @@
 dist/
+*.pem
+*.crx
 node_modules/
 __pycache__/
 *.pyc

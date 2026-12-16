@@ -24,7 +24,7 @@ npm test
 python3 scripts/build.py
 ```
 
-On Windows, use `py -3 scripts/build.py` if `python3` is not available. The build output is in `dist/`. You can also run `node tests/wake.test.cjs` and `node tests/legacy.test.cjs` without npm.
+On Windows, use `py -3 scripts/build.py` if `python3` is not available. The build output is in `dist/`. To also build a signed `.crx` (CRX3) locally using `openssl` and an untracked `.pem` key, run `py -3 scripts/build_crx.py --key path\to\key.pem` (never commit `.pem` files). You can also run `node tests/wake.test.cjs`, `node tests/legacy.test.cjs`, and `node tests/crx.test.cjs` without npm.
 
 For a desktop sanity check, load `extension/` as an unpacked Chromium extension. Desktop success does not establish Android compatibility.
 
