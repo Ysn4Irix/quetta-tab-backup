@@ -1,11 +1,11 @@
-# Validation performed for the handoff
+# Validation status
 
-- Current source (1.1.0) matches the original v1.1 installable ZIP byte-for-byte.
-- Legacy source (1.0.0) matches the original v1.0 installable ZIP byte-for-byte.
-- `npm run check`: passed.
-- `npm test`: both simulated API suites passed.
-- `python3 scripts/build.py`: passed; rebuilt v1.1 archive contents match the original release.
-- v1.0 simulated tests cover the repeating alarm, manual export, URL filtering, test alarm, daily alarm, empty-tab guard and download error.
-- v1.1 simulated tests cover no new alarms, locked/idle deferral, wake-triggered test, persisted overdue state, tab-activation fallback, deduplication, retry after failure and manual export.
+- Legacy source (`1.0.0`) matches the original `v1.0` installable ZIP byte-for-byte.
+- Original `v1.1.0` release (`releases/Quetta_Local_Tab_Backup_v1.1.zip`): user approved `v1.1.0` on-device test results.
+- `npm run check`: passed (`extension/worker.js`, `extension/panel.js`).
+- `npm test`: both simulated API suites passed (`tests/legacy.test.cjs` and `tests/wake.test.cjs`).
+- `py -3 scripts/build.py`: passed; built `dist/Quetta_Local_Tab_Backup_v1.1.0.zip` with `manifest.json` at the archive root.
+- `tests/legacy.test.cjs` covers the repeating alarm, manual export, URL filtering, test alarm, daily alarm, empty-tab guard, and download error.
+- `tests/wake.test.cjs` covers no new alarms, locked/idle deferral, wake-triggered test, persisted overdue state, tab-activation fallback, deduplication, retry after failure, panel refresh daily failure rollback, interrupted `"running"` job recovery, and manual export.
 
-Neither the build check nor simulated tests prove physical Android wake detection, full dormant-tab coverage or download behavior inside Quetta. The user reported v1.0 was working; v1.1 native-device validation is still outstanding.
+Neither the build check nor simulated tests prove behavior of unreleased post-`v1.1.0` `worker.js` changes on physical Quetta Android; verify those fixes on-device before preparing a new release.
