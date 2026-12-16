@@ -2,7 +2,7 @@
   <img src="extension/icons/icon-128.png" alt="Quetta Local Tab Backup icon" width="72" height="72">
   <h1>Quetta Local Tab Backup</h1>
   <p>No-root, local-only Manifest V3 extension that saves timestamped TXT snapshots of regular open tabs in Quetta Browser for Android.</p>
-  <p><strong>Version 1.2.0</strong> · Manifest V3 · Zero dependencies · Offline-only</p>
+  <p><strong>Version 1.2.1</strong> · Manifest V3 · Zero dependencies · Offline-only</p>
 </div>
 
 ---
@@ -31,15 +31,16 @@
 | `v1.0.0` | Initial alarm scheduler & manual snapshot | Simulated tests passed (`tests/legacy.test.cjs`); user reported working on-device |
 | `v1.1.0` | Wake/activity-only scheduler & `idle` gate | Simulated tests passed (`tests/wake.test.cjs`); user approved on-device test results |
 | `v1.1.1` | Refresh failure rollback & `"running"` recovery | Simulated tests passed (`npm test`); on-device verification pending |
-| `v1.2.0` | Archive PNG icons, `DESIGN.md` & UI polish, CRX3 build | Simulated + CRX3 tests (`npm test`) and desktop mock-`chrome` UI check passed; on-device verification pending |
+| `v1.2.0` | Archive PNG icons, `DESIGN.md` & UI polish | Simulated tests (`npm test`) and desktop mock-`chrome` UI check passed; on-device verification pending |
+| `v1.2.1` | Signed CRX3 packaging, idempotent release workflow, README polish | Simulated + CRX3 tests (`npm test`) and ZIP build passed; on-device verification pending |
 
 See [docs/ANDROID_TEST_PLAN.md](docs/ANDROID_TEST_PLAN.md) for the on-device acceptance checklist.
 
 ## Install in Quetta Android
 
-1. Download `Quetta_Local_Tab_Backup_v1.2.0.zip` (or the signed `.crx` asset) from GitHub Releases, or build the ZIP locally into `dist/`.
+1. Download `Quetta_Local_Tab_Backup_v1.2.1.zip` (or the signed `.crx` asset) from GitHub Releases, or build the ZIP locally into `dist/`.
 2. Open Quetta's extension settings and enable developer mode / local extension import.
-3. Import `Quetta_Local_Tab_Backup_v1.2.0.zip` (or the `.crx` archive if supported by your Quetta build). Do not import the outer repository archive.
+3. Import `Quetta_Local_Tab_Backup_v1.2.1.zip` (or the `.crx` archive if supported by your Quetta build). Do not import the outer repository archive.
 4. Disable any older copy if Quetta installs the update as a second extension.
 5. Run **Save now** and **Test wake backup (5m)**, confirm files appear in `Downloads/Quetta_Backups/`, and compare readable URL counts with Quetta's native tab overview.
 
@@ -82,7 +83,7 @@ On macOS/Linux, use `python3` instead of `py -3` (`npm run build` runs `python3 
 ## Repository Layout
 
 ```text
-extension/               Current extension source (v1.2.0: manifest, worker, panel, strings, icons)
+extension/               Current extension source (v1.2.1: manifest, worker, panel, strings, icons)
 legacy/v1.0/extension/   Original v1.0 rollback source
 releases/                Original installable v1.0 and v1.1 ZIP baselines
 tests/                   Dependency-free simulated API and CRX3 packaging tests
