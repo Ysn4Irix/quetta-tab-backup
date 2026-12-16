@@ -14,9 +14,9 @@ The intended backup is URL recovery following a session/tab loss, not cookies, l
 
 Manifest V3, plain JavaScript, HTML, CSS. No npm dependencies, host permissions, content scripts, or remote services.
 
-- extension/manifest.json: tabs, alarms, downloads, storage, idle; incognito not_allowed. alarms is retained to clear existing v1.0 alarms, not to create new ones.
+- extension/manifest.json: tabs, alarms, downloads, storage, idle; incognito not_allowed; icons/icon-{16,32,48,128}.png. alarms is retained to clear existing v1.0 alarms, not to create new ones.
 - extension/worker.js: serialized background job queue, tabs query, timestamped text download, download status, migration, due checks, idle gate, activity events, extension messaging.
-- extension/panel.html, panel.js, panel.css: mobile-friendly popup/options page with manual backup, five-minute wake test, status refresh and diagnostics.
+- extension/panel.html, panel.css, panel.js, strings.js: mobile-friendly popup/options page following DESIGN.md tokens with centralized UI copy, manual backup, five-minute wake test, status refresh, and diagnostics.
 - extension/README.txt: user instructions shipped within the installable release.
 - tests/wake.test.cjs: fake clock and mock API tests for v1.1; tests/legacy.test.cjs tests v1.0.
 

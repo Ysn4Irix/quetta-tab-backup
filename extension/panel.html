@@ -1,36 +1,61 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Local Tab Backup</title>
-<link rel="stylesheet" href="panel.css">
-<script defer src="panel.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Local Tab Backup</title>
+  <link rel="stylesheet" href="panel.css">
+  <script defer src="strings.js"></script>
+  <script defer src="panel.js"></script>
 </head>
 <body>
-<main>
-<h1>Local Tab Backup</h1>
-<p>Back up once every 24 hours, on the next device or browser activity.</p>
-<section class="controls">
-<button id="save">Save now</button>
-<button id="test">Test wake backup in 5 minutes</button>
-<button id="refresh" class="secondary">Refresh status</button>
-<p class="small">For the test: press the button, return home, then lock your phone for at least 7 minutes. Unlock and use Quetta (switch tabs if needed). The test should run after activity, not while locked.</p>
-<p id="notice" role="status" aria-live="polite"></p>
-</section>
-<section>
-<h2>Daily schedule</h2><div id="schedule">Loading…</div><div id="activity">Loading…</div>
-</section>
-<section>
-<h2>Last manual backup</h2><div id="manual">Loading…</div>
-</section>
-<section>
-<h2>Locked-screen test</h2><div id="locked">Loading…</div>
-</section>
-<section>
-<h2>Last scheduled backup</h2><div id="daily">Loading…</div>
-</section>
-<p class="small">Files requested in Downloads/Quetta_Backups. Confirm they exist and compare the readable URL count with the native tab overview. The extension cannot see tabs omitted by Quetta. Private tabs are excluded. If Android does not expose device wake events, browser focus or tab switching is a fallback. No repeating background alarms are used.</p>
-</main>
+  <main>
+    <header class="top-bar">
+      <div class="brand">
+        <img src="icons/icon-48.png" alt="" width="36" height="36" class="app-icon">
+        <div class="brand-text">
+          <h1 data-str="appTitle"></h1>
+          <p class="subtitle" data-str="appSubtitle"></p>
+        </div>
+      </div>
+      <span id="daily-badge" class="status-pill" data-tone="info" data-str="badgeInit"></span>
+    </header>
+
+    <section class="card schedule-card">
+      <div id="schedule" class="schedule-summary"></div>
+      <div id="activity" class="activity-row"></div>
+      <p id="schedule-error" class="inline-alert" hidden></p>
+    </section>
+
+    <div class="controls">
+      <button id="save" type="button" class="btn-primary" data-str="btnSave"></button>
+      <div class="secondary-actions">
+        <button id="test" type="button" class="btn-secondary" data-str="btnTest"></button>
+        <button id="refresh" type="button" class="btn-secondary" data-str="btnRefresh"></button>
+      </div>
+      <p id="notice" class="notice" role="status" aria-live="polite"></p>
+    </div>
+
+    <div class="runs-grid">
+      <section class="card">
+        <h2 data-str="sectionScheduled"></h2>
+        <div id="daily" class="run-body"></div>
+      </section>
+      <section class="card">
+        <h2 data-str="sectionManual"></h2>
+        <div id="manual" class="run-body"></div>
+      </section>
+      <section class="card card-span">
+        <h2 data-str="sectionTest"></h2>
+        <div id="locked" class="run-body"></div>
+      </section>
+    </div>
+
+    <details class="help-box">
+      <summary data-str="helpSummary"></summary>
+      <p class="help-text" data-str="helpBody"></p>
+    </details>
+  </main>
 </body>
 </html>

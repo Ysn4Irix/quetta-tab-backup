@@ -4,7 +4,7 @@
   "private": true,
   "description": "No-root, local-only Quetta Android tab URL backup extension",
   "scripts": {
-    "check": "node --check extension/worker.js && node --check extension/panel.js",
+    "check": "node --check extension/worker.js && node --check extension/strings.js && node --check extension/panel.js",
     "test": "node tests/legacy.test.cjs && node tests/wake.test.cjs",
     "build": "python3 scripts/build.py"
   },
