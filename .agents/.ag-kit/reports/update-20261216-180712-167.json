@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 1,
+  "runId": "20261216-180712-167",
+  "strategy": "merge",
+  "toolkitVersion": "2026.8.31",
+  "createdAt": "2026-12-16T18:07:12.320Z",
+  "backupDir": null,
+  "summary": {
+    "actions": 0,
+    "conflicts": 0,
+    "preserved": 29,
+    "unchanged": 221
+  },
+  "actions": [],
+  "conflicts": [],
+  "preserved": [
+    {
+      "file": "scripts/__pycache__/validation_runner.cpython-314.pyc",
+      "reason": "user-owned file"
+    },
+    {
+      "file": "skills/antislop-code/SKILL.md",
+      "reason": "user-owned file"
+    },
+    {
+      "file": "skills/antislop-copywriting/SKILL.md",
+      "reason": "user-owned file"
+    },
+    {
+      "file": "skills/antislop-human/LICENSE-web-quality-skills",
+      "reason": "user-owned file"
+    },
+    {
+      "file": "skills/antislop-human/SKILL.md",
+      "reason": "user-owned file"
+    },
+    {
+      "file": "skills/antislop-human/contrast-check.py",
+      "reason": "user-owned file"
+    },
+    {
+      "file": "skills/antislop-human/contrast-mcp.py",
+      "reason": "user-owned file"
+    },
+    {
+      "file": "skills/antislop-human/references/A11Y-PATTERNS.md",
+      "reason": "user-owned file"
+    },
+    {
+      "file": "skills/antislop-human/references/WCAG.md",
+      "reason": "user-owned file"
+    },
+    {
+      "file": "skills/antislop-layoutmobile/SKILL.md",
+      "reason": "user-owned file"
+    },
+    {
+      "file": "skills/antislop-pixel/SKILL.md",
+      "reason": "user-owned file"
+    },
+    {
+      "file": "skills/antislop-pixel/requirements.txt",
+      "reason": "user-owned file"
+    },
+    {
+      "file": "skills/antislop-pixel/scripts/capture.py",
+      "reason": "user-owned file"
+    },
+    {
+      "file": "skills/antislop-pixel/scripts/diff.py",
+      "reason": "user-owned file"
+    },
+    {
+      "file": "skills/antislop-pixel/scripts/doctor.py",
+      "reason": "user-owned file"
+    },
+    {
+      "file": "skills/antislop-pixel/scripts/freeze.py",
+      "reason": "user-owned file"
+    },
+    {
+      "file": "skills/antislop-pixel/scripts/gate.py",
+      "reason": "user-owned file"
+    },
+    {
+      "file": "skills/antislop-pixel/scripts/measure.py",
+      "reason": "user-owned file"
+    },
+    {
+      "file": "skills/antislop-pixel/scripts/record.py",
+      "reason": "user-owned file"
+    },
+    {
+      "file": "skills/antislop-pixel/scripts/render.py",
+      "reason": "user-owned file"
+    },
+    {
+      "file": "skills/antislop-pixel/scripts/shots.py",
+      "reason": "user-owned file"
+    },
+    {
+      "file": "skills/antislop-pixel/scripts/spec.py",
+      "reason": "user-owned file"
+    },
+    {
+      "file": "skills/antislop-ui/LICENSE-web-quality-skills",
+      "reason": "user-owned file"
+    },
+    {
+      "file": "skills/antislop-ui/SKILL.md",
+      "reason": "user-owned file"
+    },
+    {
+      "file": "skills/antislop-ui/references/CORE-WEB-VITALS.md",
+      "reason": "user-owned file"
+    },
+    {
+      "file": "skills/antislop-ui/references/WEB-BASELINE.md",
+      "reason": "user-owned file"
+    },
+    {
+      "file": "skills/antislop/SKILL.md",
+      "reason": "user-owned file"
+    },
+    {
+      "file": "skills/antislop/VERSION",
+      "reason": "user-owned file"
+    },
+    {
+      "file": "skills/vulnerability-scanner/scripts/__pycache__/security_scan.cpython-314.pyc",
+      "reason": "user-owned file"
+    }
+  ]
+}
