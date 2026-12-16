@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Local Tab Backup",
+  "version": "1.0.0",
+  "description": "Daily local URL snapshots and a five-minute background compatibility test. No cloud service.",
+  "permissions": ["tabs", "alarms", "downloads", "storage"],
+  "incognito": "not_allowed",
+  "background": {"service_worker": "worker.js"},
+  "action": {"default_title": "Local Tab Backup", "default_popup": "panel.html"},
+  "options_ui": {"page": "panel.html", "open_in_tab": true}
+}

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Local Tab Backup</title>
+<link rel="stylesheet" href="panel.css">
+<script defer src="panel.js"></script>
+</head>
+<body>
+<main>
+<h1>Local Tab Backup</h1>
+<p>Daily URL snapshots, saved on this device. No account or cloud service.</p>
+<section class="controls">
+<button id="save">Save now</button>
+<button id="test">Test backup in 5 minutes</button>
+<button id="refresh" class="secondary">Refresh status</button>
+<p class="small">For the test: press the button, leave Quetta running in the background, then lock your phone for at least 7 minutes. Check the file’s timestamp against the time you unlocked.</p>
+<p id="notice" role="status" aria-live="polite"></p>
+</section>
+<section>
+<h2>Daily schedule</h2><div id="schedule">Loading…</div>
+</section>
+<section>
+<h2>Last manual backup</h2><div id="manual">Loading…</div>
+</section>
+<section>
+<h2>Locked-screen test</h2><div id="locked">Loading…</div>
+</section>
+<section>
+<h2>Last scheduled backup</h2><div id="daily">Loading…</div>
+</section>
+<p class="small">Files requested in Downloads/Quetta_Backups. Confirm they exist and compare the readable URL count with the native tab overview. The extension cannot see tabs omitted by Quetta. Private tabs are excluded. Android may delay or cancel background work.</p>
+</main>
+</body>
+</html>

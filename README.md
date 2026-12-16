@@ -1,0 +1,53 @@
+# Quetta Local Tab Backup
+
+A small Manifest V3 browser extension for Quetta Browser on Android. It captures regular open tab URLs and saves timestamped TXT snapshots locally. The extension needs no root, external server, account, or network request.
+
+**Current source:** v1.1.0 (wake/activity-aware scheduling).
+
+**Verification:** The user reported that v1.0 worked on their Quetta installation. v1.1 passed mock API tests but has not been confirmed on their phone. Complete coverage of inactive tabs and native wake detection have not been independently verified.
+
+## Start here
+
+- Coding agents: read [AGENTS.md](AGENTS.md), then [docs/PROJECT_HANDOFF.md](docs/PROJECT_HANDOFF.md).
+- Edit `extension/`, the exact source delivered with v1.1.
+- To install, use the versioned extension ZIP inside `releases/`, not the outer project archive.
+- Refer to [docs/ANDROID_TEST_PLAN.md](docs/ANDROID_TEST_PLAN.md) for device test steps.
+
+## Development
+
+Requirements: Node.js 18+ and Python 3.9+. No packages need to be downloaded or installed.
+
+```sh
+npm run check
+npm test
+python3 scripts/build.py
+```
+
+On Windows, use `py -3 scripts/build.py` if `python3` is not available. The build output is in `dist/`. You can also run `node tests/wake.test.cjs` and `node tests/legacy.test.cjs` without npm.
+
+For a desktop sanity check, load `extension/` as an unpacked Chromium extension. Desktop success does not establish Android compatibility.
+
+## Install in Quetta
+
+1. Extract the outer project archive.
+2. Open Quetta's extension settings and enable developer mode/local extension import.
+3. Import `releases/Quetta_Local_Tab_Backup_v1.1.zip` (or a newly built extension ZIP).
+4. Disable the old copy if Quetta installs the update as a second extension.
+5. Test the manual backup and the five-minute wake test.
+
+The requested download destination is `Quetta_Backups/` under Quetta's default downloads directory. Check the actual device path.
+
+## Layout
+
+```
+extension/              Current v1.1 source
+legacy/v1.0/extension/   Original v1.0 source
+releases/                Original installable v1.0 and v1.1 ZIPs
+tests/                   Dependency-free simulated API tests
+scripts/build.py         Package current source
+docs/                    Project handoff, changelog, device test plan
+AGENTS.md                Instructions for a coding agent
+package.json             Development commands
+```
+
+No actual user tab history, backup contents, credentials, keys or account data are included.

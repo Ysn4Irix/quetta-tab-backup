@@ -1,0 +1,93 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const code=fs.readFileSync(path.resolve(__dirname,'../extension/worker.js'),'utf8');
+const store={}, downloads={}, alarms={'local-tab-backup-daily':true,'local-tab-backup-test':true};
+const event=()=>({listeners:[],addListener(f){this.listeners.push(f)},emit(...args){for(const f of this.listeners) f(...args)}});
+let now=Date.now(), idle='active', id=0, created=0;
+const day=86400000;
+class Clock extends Date{constructor(...a){super(...(a.length?a:[now]))} static now(){return now}}
+let tabs=[{url:'https://example.com/a'},{url:'https://example.com/b'},{url:'chrome-extension://local/panel.html'},{incognito:true,url:'https://private.test'}];
+function startup() {
+ const chrome={
+  runtime:{id:'local',getURL:()=> 'chrome-extension://local/',onMessage:event(),onInstalled:event(),onStartup:event()},
+  alarms:{clear:async n=>delete alarms[n],create:async()=>{created++; throw Error('Should not schedule an alarm')},onAlarm:event()},
+  idle:{queryState:async()=>idle,setDetectionInterval:()=>{},onStateChanged:event()},
+  storage:{local:{set:async data=>Object.assign(store,structuredClone(data)),get:async keys=>Object.fromEntries([keys].flat().map(k=>[k,structuredClone(store[k])]))}},
+  tabs:{query:async()=>tabs,onActivated:event()},
+  windows:{onFocusChanged:event()},
+  downloads:{download:async opt=>{const next=++id;downloads[next]={id:next,filename:opt.filename,state:'complete',url:opt.url};return next},search:async({id})=>downloads[id]?[downloads[id]]:[],onChanged:event()}
+ };
+ vm.runInNewContext(code,{chrome,console,Date:Clock,encodeURIComponent,setTimeout,clearTimeout});
+ const call=type=>new Promise(r=>chrome.runtime.onMessage.listeners[0]({type},{id:'local'},r));
+ return {chrome,call};
+}
+(async()=>{
+ let {chrome,call}=startup();
+ await call('refresh');
+ assert.equal(store.nextDailyAt,now+day);
+ assert.deepEqual(alarms,{});
+ assert.equal(created,0);
+ await call('manual');
+ assert.equal(store.run_manual.state,'complete');
+ assert.equal(store.run_manual.urlCount,2);
+ assert.equal(id,1);
+ await call('test');
+ now+=7*60000;
+ idle='locked';
+ chrome.tabs.onActivated.emit({tabId:1});
+ await call('refresh');
+ assert.equal(id,1);
+ assert.equal(store.run_test.state,'waiting');
+ assert.equal(store.activityStatus.allowed,false);
+ idle='idle';
+ chrome.idle.onStateChanged.emit('idle');
+ await call('refresh');
+ assert.equal(id,1);
+ idle='active';
+ chrome.idle.onStateChanged.emit('active');
+ await call('refresh');
+ assert.equal(id,2);
+ assert.equal(store.run_test.state,'complete');
+ assert.equal(store.run_test.activity,'device active');
+ // Advance beyond due, then restart the worker while locked.
+ now=store.nextDailyAt+500;
+ idle='locked';
+ ({chrome,call}=startup());
+ await call('refresh');
+ assert.equal(id,2);
+ chrome.windows.onFocusChanged.emit(1);
+ await call('refresh');
+ assert.equal(id,2);
+ // Fallback on unavailable idle state and tab activation.
+ idle=undefined;
+ chrome.tabs.onActivated.emit({tabId:1});
+ await call('refresh');
+ assert.equal(id,3);
+ assert.equal(store.run_daily.state,'complete');
+ assert.equal(store.run_daily.activity,'tab activated');
+ assert.equal(store.nextDailyAt,now+day);
+ assert.equal(store.activityStatus.idleState,'unavailable');
+ chrome.tabs.onActivated.emit({tabId:2});
+ chrome.windows.onFocusChanged.emit(1);
+ await call('refresh');
+ assert.equal(id,3);
+ assert.equal(created,0);
+ // Download error should leave daily overdue; retry only after activity.
+ now=store.nextDailyAt+1;
+ const real=chrome.downloads.download;
+ chrome.downloads.download=async()=>{throw Error('temporary failure')};
+ chrome.tabs.onActivated.emit({tabId:1});await call('refresh');
+ assert.equal(store.run_daily.state,'error');
+ assert.ok(store.nextDailyAt<now);
+ chrome.downloads.download=real;
+ chrome.tabs.onActivated.emit({tabId:1});await call('refresh');
+ assert.equal(id,3);
+ now+=61000;
+ chrome.tabs.onActivated.emit({tabId:1});await call('refresh');
+ assert.equal(id,4);
+ assert.equal(store.run_daily.state,'complete');
+ assert.equal(store.nextDailyAt,now+day);
+ console.log('PASS: no alarms, locked/idle deferral, wake-triggered test, persistent overdue state, fallback tab activation, deduplication, retry after failure; manual backup.');
+})().catch(e=>{console.error(e);process.exit(1)});

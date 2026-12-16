@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "Local Tab Backup",
+  "version": "1.1.0",
+  "description": "Daily URL snapshots after device or browser activity. No cloud service.",
+  "permissions": [
+    "tabs",
+    "alarms",
+    "downloads",
+    "storage",
+    "idle"
+  ],
+  "incognito": "not_allowed",
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "action": {
+    "default_title": "Local Tab Backup",
+    "default_popup": "panel.html"
+  },
+  "options_ui": {
+    "page": "panel.html",
+    "open_in_tab": true
+  }
+}
