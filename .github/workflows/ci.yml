@@ -46,34 +46,69 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-toolchain-
 
-      - name: Lint (syntax checks)
+      - name: Lint (syntax and workflow checks)
         run: |
           npm run check
           node --check tests/legacy.test.cjs
           node --check tests/wake.test.cjs
           python3 -m py_compile scripts/build.py
+          ruby -e "require 'yaml'; Dir['.github/workflows/*.yml'].each { |f| YAML.safe_load(File.read(f)) }; puts 'Workflow YAML OK'"
 
-      - name: Format and manifest check
+      - name: Format, manifest, and changelog check
         run: |
           python3 - <<'PY'
           import json
+          import re
           from pathlib import Path
 
-          for rel in ("package.json", "extension/manifest.json", "legacy/v1.0/extension/manifest.json"):
-              path = Path(rel)
-              text = path.read_text(encoding="utf-8")
-              json.loads(text)
-              print(f"Valid UTF-8 JSON: {rel}")
+          pkg = json.loads(Path("package.json").read_text(encoding="utf-8"))
+          manifest = json.loads(Path("extension/manifest.json").read_text(encoding="utf-8"))
+          json.loads(Path("legacy/v1.0/extension/manifest.json").read_text(encoding="utf-8"))
+
+          if pkg.get("version") != manifest.get("version"):
+              raise SystemExit(
+                  f"Version mismatch: package.json ({pkg.get('version')}) != extension/manifest.json ({manifest.get('version')})"
+              )
+          if manifest.get("manifest_version") != 3:
+              raise SystemExit("extension/manifest.json must use manifest_version 3")
+          if manifest.get("incognito") != "not_allowed":
+              raise SystemExit("extension/manifest.json must keep incognito: not_allowed")
+          if manifest.get("host_permissions"):
+              raise SystemExit("extension/manifest.json must not declare host_permissions")
+          for perm in manifest.get("permissions", []):
+              if "<all_urls>" in perm or "://" in perm:
+                  raise SystemExit(f"Broad host permission disallowed: {perm}")
+          for rel in (
+              manifest.get("background", {}).get("service_worker"),
+              manifest.get("action", {}).get("default_popup"),
+              manifest.get("options_ui", {}).get("page"),
+          ):
+              if not rel or not (Path("extension") / rel).is_file():
+                  raise SystemExit(f"Manifest entry missing in extension/: {rel}")
+
+          changelog = Path("CHANGELOG.md").read_text(encoding="utf-8")
+          if not re.search(r"^##\s+\[Unreleased\]", changelog, re.MULTILINE):
+              raise SystemExit("CHANGELOG.md must include an [Unreleased] heading")
+          if not re.search(rf"^##\s+\[{re.escape(manifest['version'])}\]", changelog, re.MULTILINE):
+              raise SystemExit(f"CHANGELOG.md must include a [{manifest['version']}] heading")
+
+          for baseline in (
+              "legacy/v1.0/extension/manifest.json",
+              "releases/Quetta_Local_Tab_Backup_v1.0.zip",
+              "releases/Quetta_Local_Tab_Backup_v1.1.zip",
+          ):
+              if not Path(baseline).is_file():
+                  raise SystemExit(f"Rollback baseline missing: {baseline}")
 
           TEXT_SUFFIXES = {".js", ".cjs", ".mjs", ".json", ".html", ".css", ".txt", ".md", ".py", ".yml", ".yaml"}
-          for pattern in ("extension/**/*", "tests/**/*", "scripts/**/*", "docs/**/*", ".github/**/*"):
+          for pattern in ("CHANGELOG.md", "README.md", "extension/**/*", "tests/**/*", "scripts/**/*", "docs/**/*", ".github/**/*"):
               for path in sorted(Path(".").glob(pattern)):
                   if path.is_file() and "__pycache__" not in path.parts and path.suffix.lower() in TEXT_SUFFIXES:
                       content = path.read_text(encoding="utf-8")
                       for marker in ("<" * 7 + " ", "=" * 7 + "\n", ">" * 7 + " "):
                           if marker in content:
                               raise SystemExit(f"Conflict marker found in {path}")
-          print("Format/encoding/conflict-marker checks passed.")
+          print("Format, manifest, baseline, and changelog checks passed.")
           PY
 
       - name: Type check status

@@ -7,8 +7,8 @@ The user uses Quetta on Android. Existing desktop-oriented extensions were unrel
 The intended backup is URL recovery following a session/tab loss, not cookies, login state, browsing history, or offline copies of pages.
 
 - **1.0.0:** initial daily alarm scheduler, manual snapshot, five-minute alarm test. User reported it worked; exact tab count, device logs and locked-screen test results were not provided.
-- **1.1.0:** persists a due timestamp, stops creating all alarms, and checks on device or browser activity. Adds idle permission. The user has not yet reported a v1.1 on-device result. Both original installable releases are included.
-- The project handoff preserves source byte-for-byte from the delivered releases and adds portable tests, docs and a build script; no behavior was changed.
+- **1.1.0:** persists a due timestamp, stops creating all alarms, and checks on device or browser activity. Adds idle permission. Both original installable releases are included. The user approved `v1.1.0` on-device test results.
+- **Unreleased (post-1.1.0):** centralized daily download failure rollback inside `checkDownload` (so late failures discovered via panel `refresh`/`activity` also restore `nextDailyAt`) and added startup/due recovery (`recoverRunning`) for interrupted `"running"` jobs. Verified with simulated API tests; on-device regression check pending before any release.
 
 ## Architecture
 
@@ -51,11 +51,11 @@ UTF-8 TXT: comment lines with timestamp/trigger/due time/count, followed by one 
 1. Quetta's tabs.query({}) may omit inactive/unloaded tabs. The API count is not proof of native tab count; compare the exported URLs with a Quetta native export.
 2. Android wake detection is unverified. The idle API can be unavailable or behave differently in Android forks. Browser focus or tab activation is a fallback, which can be programmatic and is not definitive proof of a physical unlock. If Android kills Quetta, unlocking the phone alone may not deliver an event; launch Quetta or switch tabs.
 3. Download API availability and silent save behavior vary. Requested status is not the same as completed. Quetta may use a different path. Very large data-URL downloads may hit size limits.
-4. A late download interruption notified by the API can restore the due time. A failure detected only by panel refresh could leave the next due time advanced. An interrupted worker can leave ambiguous download status. Investigate and improve if observed; use durable job identity to prevent duplicate snapshots.
+4. Late download failures detected via `downloads.onChanged` or `checkDownload` (`refresh` / `activity`) restore `nextDailyAt` to `run.scheduledAt` when `due === run.startedAt + DAY_MS`. Interrupted `"running"` jobs persist `file` before `downloads.download` and run `recoverRunning` on startup/due checks to match recent downloads (or transition unmatched jobs to `"error"`). Note: on browsers where `downloads.search` does not support broad queries without an ID, an interrupted `"running"` job falls back to `"error"` rather than hanging in `"running"`.
 5. No restore UI, adjustable interval, encryption or retention configuration. These were not required. Add only with user agreement.
 
 ## Recommended development priorities
-First reproduce the mock tests and obtain real device results for v1.1. Establish native tab coverage, idle API behavior, download state, and after-unlock activity signals. Prefer targeted fixes based on evidence; don't add broad permissions or desktop-only features without a clear need.
+Keep changes targeted and evidence-driven; don't add broad permissions or desktop-only features without a clear need. Verify unreleased `worker.js` recovery/rollback fixes on-device before tagging a new release.
 
 ## Reference documentation used during development
 

@@ -68,13 +68,15 @@ jobs:
       - name: Run checks, tests, and production build
         run: |
           npm run check
+          node --check tests/legacy.test.cjs
+          node --check tests/wake.test.cjs
+          python3 -m py_compile scripts/build.py
           npm test
           python3 scripts/build.py
 
       - name: Verify archive root and extract changelog notes
         run: |
           python3 - <<'PY'
-          import json
           import os
           import re
           import zipfile
@@ -89,29 +91,27 @@ jobs:
               if zf.testzip() is not None or "manifest.json" not in zf.namelist():
                   raise SystemExit("Invalid extension ZIP: manifest.json missing from root")
 
-          notes = ""
-          heading_re = re.compile(rf"^##\s+\[?{re.escape(version)}\]?(?:\s|$)")
-          for rel in ("CHANGELOG.md", "docs/CHANGELOG.md"):
-              path = Path(rel)
-              if not path.is_file():
-                  continue
-              lines = path.read_text(encoding="utf-8").splitlines()
-              capturing = False
-              collected = []
-              for line in lines:
-                  if capturing and line.startswith("## "):
-                      break
-                  if not capturing and heading_re.match(line):
-                      capturing = True
-                      continue
-                  if capturing:
-                      collected.append(line)
-              if collected:
-                  notes = "\n".join(collected).strip()
+          changelog = Path("CHANGELOG.md")
+          if not changelog.is_file():
+              raise SystemExit("Root CHANGELOG.md is required for release")
+          heading_re = re.compile(rf"^##\s+\[{re.escape(version)}\](?:\s|$)")
+          lines = changelog.read_text(encoding="utf-8").splitlines()
+          capturing = False
+          collected = []
+          for line in lines:
+              if capturing and line.startswith("## "):
                   break
+              if not capturing and heading_re.match(line):
+                  capturing = True
+                  continue
+              if capturing:
+                  collected.append(line)
+          notes = "\n".join(collected).strip()
+          if not notes:
+              raise SystemExit(f"CHANGELOG.md must contain a non-empty ## [{version}] section")
 
-          Path("release_notes.md").write_text(notes + ("\n" if notes else ""), encoding="utf-8")
-          print("Release notes extracted:" if notes else "No matching changelog heading; will use generated notes.")
+          Path("release_notes.md").write_text(notes + "\n", encoding="utf-8")
+          print(f"Extracted release notes for {version} from CHANGELOG.md")
           PY
 
       - name: Publish GitHub Release
@@ -125,8 +125,4 @@ jobs:
           if [[ "$TAG" == *-* ]]; then
             FLAGS+=(--prerelease)
           fi
-          if [[ -s release_notes.md ]]; then
-            gh release create "$TAG" "$ARCHIVE" --title "$TAG" --notes-file release_notes.md "${FLAGS[@]}"
-          else
-            gh release create "$TAG" "$ARCHIVE" --title "$TAG" --generate-notes "${FLAGS[@]}"
-          fi
+          gh release create "$TAG" "$ARCHIVE" --title "$TAG" --notes-file release_notes.md "${FLAGS[@]}"
