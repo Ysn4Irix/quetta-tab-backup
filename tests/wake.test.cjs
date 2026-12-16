@@ -17,7 +17,7 @@ function startup() {
   storage:{local:{set:async data=>Object.assign(store,structuredClone(data)),get:async keys=>Object.fromEntries([keys].flat().map(k=>[k,structuredClone(store[k])]))}},
   tabs:{query:async()=>tabs,onActivated:event()},
   windows:{onFocusChanged:event()},
-  downloads:{download:async opt=>{const next=++id;downloads[next]={id:next,filename:opt.filename,state:'complete',url:opt.url};return next},search:async({id})=>downloads[id]?[downloads[id]]:[],onChanged:event()}
+  downloads:{download:async opt=>{const next=++id;downloads[next]={id:next,filename:opt.filename,state:'complete',url:opt.url};return next},search:async(q={})=>q.id!==undefined?(downloads[q.id]?[downloads[q.id]]:[]):Object.values(downloads),onChanged:event()}
  };
  vm.runInNewContext(code,{chrome,console,Date:Clock,encodeURIComponent,setTimeout,clearTimeout});
  const call=type=>new Promise(r=>chrome.runtime.onMessage.listeners[0]({type},{id:'local'},r));
@@ -89,5 +89,44 @@ function startup() {
  assert.equal(id,4);
  assert.equal(store.run_daily.state,'complete');
  assert.equal(store.nextDailyAt,now+day);
- console.log('PASS: no alarms, locked/idle deferral, wake-triggered test, persistent overdue state, fallback tab activation, deduplication, retry after failure; manual backup.');
+ // Late daily download interruption discovered only on panel refresh must roll back nextDailyAt.
+ now=store.nextDailyAt+1;
+ chrome.downloads.download=async opt=>{const next=++id;downloads[next]={id:next,filename:opt.filename,state:'in_progress',url:opt.url};return next};
+ chrome.tabs.onActivated.emit({tabId:1});await call('refresh');
+ assert.equal(id,5);
+ assert.equal(store.run_daily.state,'requested');
+ const rolledDue=store.run_daily.scheduledAt;
+ assert.equal(store.nextDailyAt,now+day);
+ downloads[5].state='interrupted';
+ downloads[5].error='DISK_FULL';
+ await call('refresh');
+ assert.equal(store.run_daily.state,'error');
+ assert.equal(store.run_daily.error,'DISK_FULL');
+ assert.equal(store.nextDailyAt,rolledDue);
+ chrome.downloads.download=real;
+ now+=61000;
+ chrome.tabs.onActivated.emit({tabId:1});await call('refresh');
+ assert.equal(id,6);
+ assert.equal(store.run_daily.state,'complete');
+ assert.equal(store.nextDailyAt,now+day);
+ // Interrupted worker in running state recovers matching download without duplicating,
+ // and transitions unmatched running jobs to error.
+ now=store.nextDailyAt+500;
+ const dueBeforeCrash=store.nextDailyAt;
+ const stamp=new Clock(now).toISOString().replace(/[:.]/g,'-');
+ const crashedFile=`Quetta_Backups/tabs_${stamp}_daily.txt`;
+ store.run_daily={state:'running',startedAt:now,scheduledAt:dueBeforeCrash,activity:'tab activated',file:crashedFile};
+ downloads[++id]={id,filename:`/storage/emulated/0/Download/${crashedFile}`,state:'complete',url:'data:text/plain;charset=utf-8,recovered'};
+ store.run_test={state:'running',startedAt:now-1000,scheduledAt:now-2000,activity:'tab activated',file:'Quetta_Backups/tabs_unmatched_test.txt'};
+ ({chrome,call}=startup());
+ await call('refresh');
+ assert.equal(id,7);
+ assert.equal(store.run_daily.state,'complete');
+ assert.equal(store.run_daily.downloadId,7);
+ assert.equal(store.nextDailyAt,now+day);
+ assert.equal(store.run_test.state,'error');
+ assert.equal(store.run_test.error,'Backup interrupted before confirmation.');
+ chrome.tabs.onActivated.emit({tabId:1});await call('refresh');
+ assert.equal(id,7);
+ console.log('PASS: no alarms, locked/idle deferral, wake-triggered test, persistent overdue state, fallback tab activation, deduplication, retry after failure, refresh rollback, worker recovery; manual backup.');
 })().catch(e=>{console.error(e);process.exit(1)});

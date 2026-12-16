@@ -48,23 +48,87 @@ async function getIdleState() {
     clearTimeout(timeout);
   }
 }
+async function rollbackDailyIfNeeded(run) {
+  if (!Number.isFinite(run?.scheduledAt) || !Number.isFinite(run?.startedAt)) return;
+  const due = await getDailyDue();
+  // If the accepted daily download later fails, allow a retry on activity.
+  if (due === run.startedAt + DAY_MS) {
+    await chrome.storage.local.set({nextDailyAt: run.scheduledAt});
+  }
+}
+async function applyDownloadItem(kind, run, item) {
+  const state = item.state === "complete" ? "complete" : item.state === "interrupted" ? "error" : "requested";
+  const updated = {
+    ...run,
+    state,
+    ...(Number.isInteger(item.id) ? {downloadId: item.id} : {}),
+    ...(item.filename ? {actualFile: item.filename} : {}),
+    ...(item.error ? {error: item.error} : {})
+  };
+  await put(kind, updated);
+  if (kind === "daily" && state === "error") await rollbackDailyIfNeeded(updated);
+  return updated;
+}
+async function searchRecentDownloads() {
+  if (!chrome.downloads?.search) return [];
+  for (const query of [{limit: 20, orderBy: ["-startTime"]}, {}]) {
+    try {
+      const items = await chrome.downloads.search(query);
+      if (Array.isArray(items)) return items;
+    } catch (_) {}
+  }
+  return [];
+}
+async function recoverRunning(kind, run) {
+  if (run?.state !== "running") return run;
+  const stem = run.file ? run.file.split("/").pop().replace(/\.txt$/, "") : "";
+  const encodedStamp = Number.isFinite(run.startedAt) ? encodeURIComponent(iso(run.startedAt)) : "";
+  const items = await searchRecentDownloads();
+  const recovered = items.find(item =>
+    Number.isInteger(item?.id) && (
+      (stem && String(item.filename || "").includes(stem)) ||
+      (encodedStamp && String(item.url || "").includes(encodedStamp))
+    )
+  );
+  if (recovered) return await applyDownloadItem(kind, run, recovered);
+  const failed = {...run, state: "error", error: "Backup interrupted before confirmation."};
+  await put(kind, failed);
+  return failed;
+}
 async function initSchedule() {
   await clearLegacyAlarms();
-  await getDailyDue();
+  const dueAt = await getDailyDue();
+  const runs = await chrome.storage.local.get(["manual", "test", "daily"].map(key));
+  for (const kind of ["manual", "test", "daily"]) {
+    const run = runs[key(kind)];
+    if (run?.state !== "running") continue;
+    const recovered = await recoverRunning(kind, run);
+    if (kind === "daily" && accepted(recovered) && Number.isFinite(recovered.startedAt) && recovered.startedAt >= dueAt) {
+      await chrome.storage.local.set({nextDailyAt: recovered.startedAt + DAY_MS});
+    }
+  }
 }
 async function checkDownload(kind, run) {
-  if (run.downloadId === undefined || !chrome.downloads?.search) return;
+  if (run.downloadId === undefined || !chrome.downloads?.search) return run;
   try {
     const [item] = await chrome.downloads.search({id: run.downloadId});
-    if (!item) return;
-    const state = item.state === "complete" ? "complete" : item.state === "interrupted" ? "error" : "requested";
-    await put(kind, {...run, state, ...(item.filename ? {actualFile: item.filename} : {}), ...(item.error ? {error: item.error} : {})});
+    if (!item) return run;
+    return await applyDownloadItem(kind, run, item);
   } catch (_) {
     // The download was requested but cannot be independently confirmed.
+    return run;
   }
 }
 async function snapshot(kind, scheduledAt, activity = "manual") {
-  const run = {state: "running", startedAt: Date.now(), scheduledAt: scheduledAt ?? null, activity};
+  const startedAt = Date.now();
+  const stamp = iso(startedAt).replace(/[:.]/g, "-");
+  const run = {
+    state: "running",
+    startedAt,
+    scheduledAt: scheduledAt ?? null,
+    activity,
+    file: "Quetta_Backups/tabs_" + stamp + "_" + kind + ".txt"
+  };
   await put(kind, run);
   try {
     if (!chrome.tabs?.query) throw new Error("Tabs API unavailable.");
@@ -77,8 +141,6 @@ async function snapshot(kind, scheduledAt, activity = "manual") {
     run.missing = tabs.length - urls.length;
     if (!urls.length) throw new Error("No readable tab URLs; no empty backup was saved.");
     if (!chrome.downloads?.download) throw new Error("Downloads API unavailable.");
-    const stamp = iso(run.startedAt).replace(/[:.]/g, "-");
-    run.file = "Quetta_Backups/tabs_" + stamp + "_" + kind + ".txt";
     const content = [
       "# Local Tab Backup — " + iso(run.startedAt),
       "# Trigger: " + kind + " (" + activity + ")",
@@ -87,6 +149,7 @@ async function snapshot(kind, scheduledAt, activity = "manual") {
       "# Compare count with Quetta's native tab overview. Unreported tabs cannot be detected.",
       ...urls
     ].join("\n") + "\n";
+    await put(kind, run);
     run.state = "requested";
     run.downloadId = await chrome.downloads.download({
       url: "data:text/plain;charset=utf-8," + encodeURIComponent(content),
@@ -136,10 +199,8 @@ async function processDue(activity) {
     // Recover after a worker interruption between download acceptance and
     // the next-due write, instead of producing a second daily snapshot.
     let previous = data.run_daily;
-    if (previous?.state === "requested") {
-      await checkDownload("daily", previous);
-      previous = (await chrome.storage.local.get(key("daily")))[key("daily")];
-    }
+    if (previous?.state === "running") previous = await recoverRunning("daily", previous);
+    if (previous?.state === "requested") previous = await checkDownload("daily", previous);
     if (accepted(previous) && Number.isFinite(previous.startedAt) && previous.startedAt >= dueAt) {
       await chrome.storage.local.set({nextDailyAt: previous.startedAt + DAY_MS});
     } else {
@@ -186,16 +247,7 @@ chrome.downloads?.onChanged?.addListener(change => {
   serial(async () => {
     for (const kind of ["manual", "test", "daily"]) {
       const run = (await chrome.storage.local.get(key(kind)))[key(kind)];
-      if (run?.downloadId !== change.id) continue;
-      await checkDownload(kind, run);
-      if (kind === "daily") {
-        const updated = (await chrome.storage.local.get(key(kind)))[key(kind)];
-        const due = await getDailyDue();
-        // If the accepted daily download later fails, allow a retry on activity.
-        if (updated?.state === "error" && due === run.startedAt + DAY_MS) {
-          await chrome.storage.local.set({nextDailyAt: run.scheduledAt});
-        }
-      }
+      if (run?.downloadId === change.id) await checkDownload(kind, run);
     }
   }).catch(console.error);
 });
