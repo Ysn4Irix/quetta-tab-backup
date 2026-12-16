@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Generated local PNG extension icons (`extension/icons/icon-{16,32,48,128}.png`) via `scripts/generate_icons.py` and wired them into `extension/manifest.json` (`icons` and `action.default_icon`) and `extension/panel.html`.
+- Added `DESIGN.md` (`Local Tab Backup — Crisp Tool`) and centralized UI copy in `extension/strings.js` (`npm run check` updated to include `extension/strings.js`).
+
+### Changed
+- Redesigned `extension/panel.html`, `extension/panel.css`, and `extension/panel.js` against `DESIGN.md` with light/dark `color-scheme` tokens, dynamic daily status badge, schedule highlight card, `44px+` tap targets, `:focus-visible` outlines, responsive popup/options grid, and collapsible `<details>` guidance.
+
 ## [1.1.1] - 2026-12-16
 
 ### Fixed

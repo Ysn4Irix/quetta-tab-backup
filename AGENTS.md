@@ -87,7 +87,7 @@ Local commits and local repository maintenance need no approval. These need expl
 - **Package manager:** npm (zero external dependencies; no lockfile)
 - **Commands:** install `none (zero dependencies)` · dev `Load extension/ unpacked or build ZIP` · test `npm test` · lint `npm run check` · typecheck `N/A (plain JS)` · format `N/A` · build `py -3 scripts/build.py` (or `npm run build`)
 - **Environment:** None required (local-only extension; no backend, secrets, or network calls)
-- **Key directories:** `extension/` (current v1.1.1 source), `legacy/v1.0/` (original v1.0 rollback baseline), `releases/` (original v1.0 and v1.1 ZIPs), `tests/` (simulated API tests), `scripts/` (ZIP build script), `.github/workflows/` (CI and tag-release workflows), `docs/` (handoff, CI/CD, validation, Android test plan, plans), `CHANGELOG.md` (Keep a Changelog), `dist/` (build output, gitignored)
+- **Key directories:** `extension/` (current v1.1.1 source + unreleased icon/UI polish), `legacy/v1.0/` (original v1.0 rollback baseline), `releases/` (original v1.0 and v1.1 ZIPs), `tests/` (simulated API tests), `scripts/` (ZIP build and icon scripts), `.github/workflows/` (CI and tag-release workflows), `docs/` (handoff, CI/CD, validation, Android test plan, plans), `DESIGN.md` (UI/icon design tokens), `CHANGELOG.md` (Keep a Changelog), `dist/` (build output, gitignored)
 - **Deployment target:** Quetta Browser on Android (local extension ZIP import with `manifest.json` at archive root)
 - **Dev OS / shell:** Windows · PowerShell (follow AG Kit `powershell-windows` conventions; avoid bash-only syntax in scripts and docs unless CI runs it)
 <!-- ag-init:rule:project-profile:end -->
