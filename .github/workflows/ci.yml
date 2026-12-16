@@ -65,9 +65,10 @@ jobs:
               json.loads(text)
               print(f"Valid UTF-8 JSON: {rel}")
 
-          for pattern in ("extension/**/*", "tests/**/*", "scripts/**/*", "docs/**/*"):
+          TEXT_SUFFIXES = {".js", ".cjs", ".mjs", ".json", ".html", ".css", ".txt", ".md", ".py", ".yml", ".yaml"}
+          for pattern in ("extension/**/*", "tests/**/*", "scripts/**/*", "docs/**/*", ".github/**/*"):
               for path in sorted(Path(".").glob(pattern)):
-                  if path.is_file():
+                  if path.is_file() and "__pycache__" not in path.parts and path.suffix.lower() in TEXT_SUFFIXES:
                       content = path.read_text(encoding="utf-8")
                       for marker in ("<" * 7 + " ", "=" * 7 + "\n", ">" * 7 + " "):
                           if marker in content:
