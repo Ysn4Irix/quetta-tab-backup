@@ -21,15 +21,17 @@ Runs on `push` and `pull_request` targeting `main`, with default `permissions: c
 ### 2. Tag-Driven Release (`.github/workflows/release.yml`)
 Runs only when a version tag matching `v*` is pushed (e.g., `v1.1.0` or `v1.2.0`), with `contents: write` scoped strictly to the release job.
 
-1. Verifies `CRX_PRIVATE_KEY_PEM` is set in GitHub Secrets and the pushed tag version matches both `extension/manifest.json` and `package.json`.
-2. Runs `npm run check`, `node --check` on tests, `py_compile`, `npm test`, `python3 scripts/build.py`, and `python3 scripts/build_crx.py` (signed with `CRX_PRIVATE_KEY_PEM`), confirming both `Quetta_Local_Tab_Backup_v<version>.zip` (`manifest.json` at root) and `Quetta_Local_Tab_Backup_v<version>.crx` (`Cr24` CRX3 header).
+1. Verifies all three distinct signing secrets (`CRX_PRIVATE_KEY_PEM`, `CRX_SYNC_ANDROID_KEY_PEM`, `CRX_PC_VIEWER_KEY_PEM`) are set in GitHub Secrets and the pushed tag version matches both `extension/manifest.json` and `package.json` (while validating companion manifest SemVer versions).
+2. Runs `npm run check`, `node --check` on all 8 test suites (including `tests/sync-*.test.cjs`), `py_compile` (including `scripts/build_companion.py`), `npm test`, `python3 scripts/build.py`, `python3 scripts/build_companion.py`, and `python3 scripts/build_crx.py` once per extension using its own secret (`CRX_PRIVATE_KEY_PEM`, `CRX_SYNC_ANDROID_KEY_PEM`, `CRX_PC_VIEWER_KEY_PEM`). Verifies all 3 `.zip` and all 3 `.crx` packages (`manifest.json` at root, `shared/*.js` bundled for companions, valid `Cr24` headers, companion MV3/`incognito: not_allowed`/`https://api.github.com/*`/no-`alarms` guardrails, and 3 distinct CRX3 extension IDs).
 3. Extracts the required `## [<version>]` section from root `CHANGELOG.md` (fails if missing or empty).
-4. Publishes (or updates if the tag release already exists) the GitHub Release via `gh release create` or `gh release upload --clobber` + `gh release edit` using `secrets.GITHUB_TOKEN`, attaching both the `.zip` and `.crx` artifacts from `dist/` (and marking pre-releases automatically when the tag contains `-`).
+4. Publishes (or updates if the tag release already exists) the GitHub Release via `gh release create` or `gh release upload --clobber` + `gh release edit` using `secrets.GITHUB_TOKEN`, attaching all 6 artifacts (`.zip` + signed `.crx` for main, Android sender, and PC viewer) from `dist/` (and marking pre-releases automatically when the tag contains `-`).
 
 ### Preparing a Version Tag
-1. Generate a persistent signing key once (never commit it; `*.pem` is gitignored):
-   `openssl genrsa -out quetta-tab-backup.pem 2048`
-   and save its PEM contents in GitHub repository **Settings -> Secrets and variables -> Actions** as `CRX_PRIVATE_KEY_PEM`.
+1. Generate three separate persistent signing keys once (never commit them; `*.pem` is gitignored):
+   - `openssl genrsa -out quetta-tab-backup.pem 2048` → GitHub secret `CRX_PRIVATE_KEY_PEM`
+   - `openssl genrsa -out quetta-sync-android.pem 2048` → GitHub secret `CRX_SYNC_ANDROID_KEY_PEM`
+   - `openssl genrsa -out quetta-pc-viewer.pem 2048` → GitHub secret `CRX_PC_VIEWER_KEY_PEM`
+   Save each PEM in GitHub repository **Settings -> Secrets and variables -> Actions**. Using separate keys prevents Extension ID collisions across the three extensions.
 2. Update `"version"` in `extension/manifest.json` and `package.json` to `X.Y.Z`.
 3. Move `[Unreleased]` entries under `## [X.Y.Z] - YYYY-MM-DD` in `CHANGELOG.md` (keeping `## [Unreleased]`).
 4. Commit and push `main`, then create and push tag `vX.Y.Z` on that release commit.
@@ -38,5 +40,5 @@ Runs only when a version tag matching `v*` is pushed (e.g., `v1.1.0` or `v1.2.0`
 
 - **Action Pinning:** All third-party GitHub Actions are pinned to full 40-character commit SHAs.
 - **Caching:** Both workflows cache `~/.npm` and `~/.cache/pip` via `actions/cache` keyed on `package.json` and `scripts/build.py`.
-- **Secrets:** No private keys or secrets are stored in the repository; release signing uses `secrets.CRX_PRIVATE_KEY_PEM` and release creation uses `secrets.GITHUB_TOKEN`.
+- **Secrets:** No private keys or secrets are stored in the repository; release signing uses `secrets.CRX_PRIVATE_KEY_PEM`, `secrets.CRX_SYNC_ANDROID_KEY_PEM`, and `secrets.CRX_PC_VIEWER_KEY_PEM`, and release creation uses `secrets.GITHUB_TOKEN`.
 - **GitHub Repository Settings:** `dependency-review` requires GitHub Dependency Graph and `security-scan` CodeQL requires Code Scanning enabled (enabled by default on public GitHub repositories; private repositories require GitHub Advanced Security for those two features).

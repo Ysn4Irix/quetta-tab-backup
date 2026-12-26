@@ -26,6 +26,8 @@ This outputs:
 - `dist/unpacked/android-sender/` and `dist/Quetta_Sync_Android_v0.1.0.zip`
 - `dist/unpacked/pc-viewer/` and `dist/Quetta_PC_Tab_Viewer_v0.1.0.zip`
 
+Tag-driven GitHub Releases (`.github/workflows/release.yml`) also build and attach both companion `.zip` archives and signed `.crx` packages (signed with dedicated `CRX_SYNC_ANDROID_KEY_PEM` and `CRX_PC_VIEWER_KEY_PEM` secrets so each extension keeps its own unique ID). On Windows Chromium browsers, loading `dist/unpacked/pc-viewer/` unpacked remains recommended if off-store `.crx` installation is blocked.
+
 ## 3. Install & Verify on Quetta Android
 
 1. Import `dist/Quetta_Sync_Android_v0.1.0.zip` into Quetta Android's extension settings.

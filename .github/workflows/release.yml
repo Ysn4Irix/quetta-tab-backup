@@ -46,68 +46,211 @@ jobs:
             ${{ runner.os }}-toolchain-
 
       - name: Verify tag matches manifest and package versions
+        id: versions
         run: |
           python3 - <<'PY'
           import json
           import os
+          import re
           from pathlib import Path
 
           tag = os.environ["GITHUB_REF_NAME"]
           tag_version = tag[1:] if tag.startswith("v") else tag
+          semver_re = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?$")
+
           manifest_version = json.loads(Path("extension/manifest.json").read_text(encoding="utf-8"))["version"]
           package_version = json.loads(Path("package.json").read_text(encoding="utf-8"))["version"]
-
           if tag_version != manifest_version or tag_version != package_version:
               raise SystemExit(
                   f"Tag version ({tag_version}) must match extension/manifest.json ({manifest_version}) "
                   f"and package.json ({package_version})."
               )
-          print(f"Verified release version {tag_version}")
+
+          android_version = str(json.loads(Path("companion/android-sender/manifest.json").read_text(encoding="utf-8")).get("version", ""))
+          viewer_version = str(json.loads(Path("companion/pc-viewer/manifest.json").read_text(encoding="utf-8")).get("version", ""))
+          for label, val in (("android-sender", android_version), ("pc-viewer", viewer_version)):
+              if not semver_re.match(val):
+                  raise SystemExit(f"Invalid companion version for {label}: {val!r}")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"version={tag_version}\n")
+              fh.write(f"android_version={android_version}\n")
+              fh.write(f"viewer_version={viewer_version}\n")
+          print(f"Verified release version {tag_version} (companion: android={android_version}, viewer={viewer_version})")
           PY
 
-      - name: Verify CRX signing secret is configured
+      - name: Verify CRX signing secrets are configured and distinct
         env:
           CRX_PRIVATE_KEY_PEM: ${{ secrets.CRX_PRIVATE_KEY_PEM }}
+          CRX_SYNC_ANDROID_KEY_PEM: ${{ secrets.CRX_SYNC_ANDROID_KEY_PEM }}
+          CRX_PC_VIEWER_KEY_PEM: ${{ secrets.CRX_PC_VIEWER_KEY_PEM }}
         run: |
-          if [[ -z "${CRX_PRIVATE_KEY_PEM:-}" ]]; then
-            echo "Missing GitHub Actions secret: CRX_PRIVATE_KEY_PEM (required to sign the .crx release artifact)." >&2
-            exit 1
-          fi
+          python3 - <<'PY'
+          import hashlib
+          import os
+
+          names = (
+              "CRX_PRIVATE_KEY_PEM",
+              "CRX_SYNC_ANDROID_KEY_PEM",
+              "CRX_PC_VIEWER_KEY_PEM",
+          )
+          missing = [name for name in names if not os.environ.get(name, "").strip()]
+          if missing:
+              raise SystemExit(
+                  "Missing GitHub Actions secret(s) required to sign CRX3 release artifacts: "
+                  + ", ".join(missing)
+              )
+          seen = {}
+          for name in names:
+              digest = hashlib.sha256(os.environ[name].strip().encode("utf-8")).hexdigest()
+              if digest in seen:
+                  raise SystemExit(
+                      f"Signing secrets {seen[digest]} and {name} must be distinct keys so extensions do not collide on ID."
+                  )
+              seen[digest] = name
+          print("All 3 CRX3 signing secrets are configured and distinct.")
+          PY
 
       - name: Run checks, tests, and production builds (ZIP + CRX3)
         env:
           CRX_PRIVATE_KEY_PEM: ${{ secrets.CRX_PRIVATE_KEY_PEM }}
+          VERSION: ${{ steps.versions.outputs.version }}
         run: |
           npm run check
           node --check tests/legacy.test.cjs
           node --check tests/wake.test.cjs
           node --check tests/crx.test.cjs
-          python3 -m py_compile scripts/build.py scripts/build_crx.py scripts/generate_icons.py
+          node --check tests/sync-crypto.test.cjs
+          node --check tests/sync-schema.test.cjs
+          node --check tests/sync-adapter.test.cjs
+          node --check tests/sync-sender.test.cjs
+          node --check tests/sync-viewer.test.cjs
+          python3 -m py_compile scripts/build.py scripts/build_crx.py scripts/build_companion.py scripts/generate_icons.py
           npm test
           python3 scripts/build.py
-          python3 scripts/build_crx.py --zip "dist/Quetta_Local_Tab_Backup_v${GITHUB_REF_NAME#v}.zip"
+          python3 scripts/build_crx.py --zip "dist/Quetta_Local_Tab_Backup_v${VERSION}.zip"
+          python3 scripts/build_companion.py
+
+      - name: Build Android sender CRX3
+        env:
+          CRX_PRIVATE_KEY_PEM: ${{ secrets.CRX_SYNC_ANDROID_KEY_PEM }}
+          ANDROID_VERSION: ${{ steps.versions.outputs.android_version }}
+        run: |
+          python3 scripts/build_crx.py \
+            --zip "dist/Quetta_Sync_Android_v${ANDROID_VERSION}.zip" \
+            --output "dist/Quetta_Sync_Android_v${ANDROID_VERSION}.crx"
+
+      - name: Build PC viewer CRX3
+        env:
+          CRX_PRIVATE_KEY_PEM: ${{ secrets.CRX_PC_VIEWER_KEY_PEM }}
+          VIEWER_VERSION: ${{ steps.versions.outputs.viewer_version }}
+        run: |
+          python3 scripts/build_crx.py \
+            --zip "dist/Quetta_PC_Tab_Viewer_v${VIEWER_VERSION}.zip" \
+            --output "dist/Quetta_PC_Tab_Viewer_v${VIEWER_VERSION}.crx"
 
       - name: Verify archives and extract changelog notes
+        env:
+          VERSION: ${{ steps.versions.outputs.version }}
+          ANDROID_VERSION: ${{ steps.versions.outputs.android_version }}
+          VIEWER_VERSION: ${{ steps.versions.outputs.viewer_version }}
         run: |
           python3 - <<'PY'
+          import json
           import os
           import re
+          import struct
           import zipfile
           from pathlib import Path
 
-          tag = os.environ["GITHUB_REF_NAME"]
-          version = tag[1:] if tag.startswith("v") else tag
+          def decode_varint(buf, pos):
+              result = 0
+              shift = 0
+              while True:
+                  b = buf[pos]
+                  pos += 1
+                  result |= (b & 0x7F) << shift
+                  if not (b & 0x80):
+                      return result, pos
+                  shift += 7
+
+          def read_crx_id(crx_path):
+              raw = crx_path.read_bytes()
+              if len(raw) < 12 or raw[:4] != b"Cr24":
+                  raise SystemExit(f"Invalid CRX3 header in {crx_path}")
+              crx_ver, header_len = struct.unpack("<II", raw[4:12])
+              if crx_ver != 3 or len(raw) < 12 + header_len:
+                  raise SystemExit(f"Invalid CRX3 metadata in {crx_path}")
+              header = raw[12 : 12 + header_len]
+              pos = 0
+              signed_header_data = None
+              while pos < len(header):
+                  tag, pos = decode_varint(header, pos)
+                  if (tag & 0x7) != 2:
+                      raise SystemExit(f"Unexpected protobuf wire type in {crx_path}")
+                  length, pos = decode_varint(header, pos)
+                  val = header[pos : pos + length]
+                  pos += length
+                  if (tag >> 3) == 10000:
+                      signed_header_data = val
+              if not signed_header_data:
+                  raise SystemExit(f"Missing signed_header_data in {crx_path}")
+              spos = 0
+              while spos < len(signed_header_data):
+                  tag, spos = decode_varint(signed_header_data, spos)
+                  length, spos = decode_varint(signed_header_data, spos)
+                  val = signed_header_data[spos : spos + length]
+                  spos += length
+                  if (tag >> 3) == 1:
+                      return "".join(chr(ord("a") + (b >> 4)) + chr(ord("a") + (b & 0xF)) for b in val)
+              raise SystemExit(f"Missing crx_id in {crx_path}")
+
+          version = os.environ["VERSION"]
+          android_version = os.environ["ANDROID_VERSION"]
+          viewer_version = os.environ["VIEWER_VERSION"]
+
           archive = Path("dist") / f"Quetta_Local_Tab_Backup_v{version}.zip"
           crx_archive = Path("dist") / f"Quetta_Local_Tab_Backup_v{version}.crx"
           if not archive.is_file():
               raise SystemExit(f"Built ZIP not found: {archive}")
           if not crx_archive.is_file():
               raise SystemExit(f"Built CRX not found: {crx_archive}")
-          if crx_archive.read_bytes()[:4] != b"Cr24":
-              raise SystemExit(f"Invalid CRX3 header in {crx_archive}")
           with zipfile.ZipFile(archive) as zf:
               if zf.testzip() is not None or "manifest.json" not in zf.namelist():
                   raise SystemExit("Invalid extension ZIP: manifest.json missing from root")
+
+          crx_ids = {"main": read_crx_id(crx_archive)}
+          companion_specs = (
+              ("android-sender", "companion/android-sender/manifest.json", "Quetta_Sync_Android", android_version),
+              ("pc-viewer", "companion/pc-viewer/manifest.json", "Quetta_PC_Tab_Viewer", viewer_version),
+          )
+          for label, manifest_path, prefix, c_version in companion_specs:
+              manifest = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
+              if manifest.get("manifest_version") != 3 or manifest.get("incognito") != "not_allowed":
+                  raise SystemExit(f"{manifest_path} must use MV3 and incognito: not_allowed")
+              if manifest.get("host_permissions") != ["https://api.github.com/*"]:
+                  raise SystemExit(f"{manifest_path} must restrict host_permissions to https://api.github.com/*")
+              if "alarms" in manifest.get("permissions", []):
+                  raise SystemExit(f"{manifest_path} must not request alarms permission")
+              c_zip = Path("dist") / f"{prefix}_v{c_version}.zip"
+              c_crx = Path("dist") / f"{prefix}_v{c_version}.crx"
+              if not c_zip.is_file():
+                  raise SystemExit(f"Built companion ZIP not found: {c_zip}")
+              if not c_crx.is_file():
+                  raise SystemExit(f"Built companion CRX not found: {c_crx}")
+              with zipfile.ZipFile(c_zip) as zf:
+                  names = set(zf.namelist())
+                  if zf.testzip() is not None or "manifest.json" not in names:
+                      raise SystemExit(f"Invalid companion ZIP: {c_zip}")
+                  for req in ("shared/crypto.js", "shared/schema.js", "shared/adapters/github-repo.js"):
+                      if req not in names:
+                          raise SystemExit(f"Missing {req} in companion ZIP: {c_zip}")
+              crx_ids[label] = read_crx_id(c_crx)
+              print(f"Verified companion archives: {c_zip}, {c_crx}")
+
+          if len(set(crx_ids.values())) != len(crx_ids):
+              raise SystemExit(f"CRX3 packages must have distinct extension IDs: {crx_ids}")
+          print(f"Verified distinct CRX3 extension IDs: {crx_ids}")
 
           changelog = Path("CHANGELOG.md")
           if not changelog.is_file():
@@ -135,18 +278,26 @@ jobs:
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.versions.outputs.version }}
+          ANDROID_VERSION: ${{ steps.versions.outputs.android_version }}
+          VIEWER_VERSION: ${{ steps.versions.outputs.viewer_version }}
         run: |
           TAG="${GITHUB_REF_NAME}"
-          VERSION="${TAG#v}"
-          ZIP_ARCHIVE="dist/Quetta_Local_Tab_Backup_v${VERSION}.zip"
-          CRX_ARCHIVE="dist/Quetta_Local_Tab_Backup_v${VERSION}.crx"
+          ASSETS=(
+            "dist/Quetta_Local_Tab_Backup_v${VERSION}.zip"
+            "dist/Quetta_Local_Tab_Backup_v${VERSION}.crx"
+            "dist/Quetta_Sync_Android_v${ANDROID_VERSION}.zip"
+            "dist/Quetta_Sync_Android_v${ANDROID_VERSION}.crx"
+            "dist/Quetta_PC_Tab_Viewer_v${VIEWER_VERSION}.zip"
+            "dist/Quetta_PC_Tab_Viewer_v${VIEWER_VERSION}.crx"
+          )
           FLAGS=()
           if [[ "$TAG" == *-* ]]; then
             FLAGS+=(--prerelease)
           fi
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$ZIP_ARCHIVE" "$CRX_ARCHIVE" --clobber
+            gh release upload "$TAG" "${ASSETS[@]}" --clobber
             gh release edit "$TAG" --title "$TAG" --notes-file release_notes.md --target "$GITHUB_SHA" "${FLAGS[@]}"
           else
-            gh release create "$TAG" "$ZIP_ARCHIVE" "$CRX_ARCHIVE" --title "$TAG" --notes-file release_notes.md "${FLAGS[@]}"
+            gh release create "$TAG" "${ASSETS[@]}" --title "$TAG" --notes-file release_notes.md "${FLAGS[@]}"
           fi
