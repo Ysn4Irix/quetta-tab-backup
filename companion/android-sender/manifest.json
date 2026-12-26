@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "Quetta Tab Sync (Sender)",
+  "version": "0.1.0",
+  "description": "Encrypts regular open tab URLs and titles client-side and uploads them to your private GitHub repository.",
+  "permissions": [
+    "tabs",
+    "storage",
+    "idle"
+  ],
+  "host_permissions": [
+    "https://api.github.com/*"
+  ],
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "incognito": "not_allowed",
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "action": {
+    "default_title": "Quetta Tab Sync",
+    "default_popup": "panel.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "options_ui": {
+    "page": "panel.html",
+    "open_in_tab": true
+  }
+}

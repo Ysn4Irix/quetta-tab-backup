@@ -52,7 +52,12 @@ jobs:
           node --check tests/legacy.test.cjs
           node --check tests/wake.test.cjs
           node --check tests/crx.test.cjs
-          python3 -m py_compile scripts/build.py scripts/build_crx.py scripts/generate_icons.py
+          node --check tests/sync-crypto.test.cjs
+          node --check tests/sync-schema.test.cjs
+          node --check tests/sync-adapter.test.cjs
+          node --check tests/sync-sender.test.cjs
+          node --check tests/sync-viewer.test.cjs
+          python3 -m py_compile scripts/build.py scripts/build_crx.py scripts/build_companion.py scripts/generate_icons.py
           ruby -e "require 'yaml'; Dir['.github/workflows/*.yml'].each { |f| YAML.safe_load(File.read(f)) }; puts 'Workflow YAML OK'"
 
       - name: Format, manifest, and changelog check
@@ -106,7 +111,7 @@ jobs:
                   raise SystemExit(f"Private key file must not be in repository: {secret_file}")
 
           TEXT_SUFFIXES = {".js", ".cjs", ".mjs", ".json", ".html", ".css", ".txt", ".md", ".py", ".yml", ".yaml"}
-          for pattern in ("CHANGELOG.md", "README.md", "extension/**/*", "tests/**/*", "scripts/**/*", "docs/**/*", ".github/**/*"):
+          for pattern in ("CHANGELOG.md", "README.md", "extension/**/*", "companion/**/*", "tests/**/*", "scripts/**/*", "docs/**/*", ".github/**/*"):
               for path in sorted(Path(".").glob(pattern)):
                   if path.is_file() and "__pycache__" not in path.parts and path.suffix.lower() in TEXT_SUFFIXES:
                       content = path.read_text(encoding="utf-8")
@@ -126,6 +131,7 @@ jobs:
       - name: Build production ZIP and verify archive root
         run: |
           python3 scripts/build.py
+          python3 scripts/build_companion.py
           python3 - <<'PY'
           import json
           import zipfile

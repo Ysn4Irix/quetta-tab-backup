@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Quetta Tab Sync</title>
+  <link rel="stylesheet" href="panel.css">
+  <script defer src="strings.js"></script>
+  <script defer src="panel.js"></script>
+</head>
+<body>
+  <main>
+    <header class="top-bar">
+      <div class="brand">
+        <img src="icons/icon-48.png" alt="" width="36" height="36" class="app-icon">
+        <div class="brand-text">
+          <h1 data-str="appTitle"></h1>
+          <p class="subtitle" data-str="appSubtitle"></p>
+        </div>
+      </div>
+      <span id="status-badge" class="status-pill" data-tone="info" data-str="badgeSetup"></span>
+    </header>
+
+    <section class="card status-card">
+      <p id="sync-primary" class="primary-line"></p>
+      <p id="sync-meta" class="detail"></p>
+      <p id="sync-error" class="inline-alert" hidden></p>
+    </section>
+
+    <div class="controls">
+      <button id="btn-sync" type="button" class="btn-primary" data-str="btnSyncNow"></button>
+      <button id="btn-probe" type="button" class="btn-secondary" data-str="btnProbe"></button>
+      <p id="notice" class="notice" role="status" aria-live="polite"></p>
+    </div>
+
+    <section class="card">
+      <h2 data-str="probeTitle"></h2>
+      <p id="probe-output" class="detail" data-str="probeNone"></p>
+    </section>
+
+    <details id="settings-box" class="card settings-box">
+      <summary data-str="settingsSummary"></summary>
+      <form id="config-form" class="form-grid" novalidate>
+        <div class="field">
+          <label for="cfg-owner" data-str="labelOwner"></label>
+          <input id="cfg-owner" name="owner" type="text" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="cfg-repo" data-str="labelRepo"></label>
+          <input id="cfg-repo" name="repo" type="text" required>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="cfg-branch" data-str="labelBranch"></label>
+            <input id="cfg-branch" name="branch" type="text" value="main" required>
+          </div>
+          <div class="field">
+            <label for="cfg-interval" data-str="labelInterval"></label>
+            <input id="cfg-interval" name="minIntervalMinutes" type="number" min="5" max="1440" value="60">
+          </div>
+        </div>
+        <div class="field">
+          <label for="cfg-path" data-str="labelPath"></label>
+          <input id="cfg-path" name="path" type="text" value="snapshots/quetta-tabs.enc.json" required>
+        </div>
+        <div class="field">
+          <label for="cfg-device" data-str="labelDevice"></label>
+          <input id="cfg-device" name="deviceLabel" type="text" value="Quetta Android">
+        </div>
+        <div class="field">
+          <label for="cfg-token" data-str="labelPat"></label>
+          <input id="cfg-token" name="token" type="password" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="cfg-passphrase" data-str="labelPassphrase"></label>
+          <input id="cfg-passphrase" name="passphrase" type="password" autocomplete="off">
+        </div>
+        <label class="checkbox-line" for="cfg-auto">
+          <input id="cfg-auto" name="autoSyncEnabled" type="checkbox">
+          <span data-str="labelAutoSync"></span>
+        </label>
+        <p class="detail" data-str="helpSecrets"></p>
+        <div class="form-actions">
+          <button id="btn-save" type="submit" class="btn-primary" data-str="btnSave"></button>
+          <button id="btn-clear-open" type="button" class="btn-danger-outline" data-str="btnClear"></button>
+        </div>
+      </form>
+    </details>
+
+    <dialog id="clear-dialog" aria-labelledby="clear-title">
+      <h1 id="clear-title" data-str="confirmClearTitle"></h1>
+      <p class="detail" data-str="confirmClearBody"></p>
+      <form method="dialog" class="dialog-actions">
+        <button value="cancel" class="btn-secondary" autofocus data-str="btnCancel"></button>
+        <button value="confirm" class="btn-danger" data-str="btnConfirmClear"></button>
+      </form>
+    </dialog>
+  </main>
+</body>
+</html>
