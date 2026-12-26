@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-26
+
+### Added
+- Updated `.github/workflows/release.yml` to build, verify, and attach both companion extension `.zip` archives and signed `.crx` packages (`Quetta_Sync_Android` and `Quetta_PC_Tab_Viewer`) alongside the main offline extension `.zip` and `.crx` using three distinct required signing secrets (`CRX_PRIVATE_KEY_PEM`, `CRX_SYNC_ANDROID_KEY_PEM`, `CRX_PC_VIEWER_KEY_PEM`).
+- Added CRX3 extension ID uniqueness verification, companion manifest privacy/permission guardrails, and `tests/sync-*.test.cjs` / `scripts/build_companion.py` syntax checks to the release workflow.
+
+### Changed
+- Updated `docs/ci-cd.md` and `docs/SYNC_SETUP.md` to document the 6-artifact release flow and separate signing key setup.
+- Bumped `extension/manifest.json` and `package.json` to `1.3.1` while keeping `v1.3.0` immutable; offline backup runtime code in `extension/` and companion code in `companion/` (`v0.1.0`) are unchanged.
+
 ## [1.3.0] - 2026-12-26
 
 ### Added

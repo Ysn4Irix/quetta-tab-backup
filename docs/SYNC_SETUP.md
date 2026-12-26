@@ -4,7 +4,7 @@ This guide sets up the **separate** companion MV3 extension pair under `companio
 - **Android Sender (`companion/android-sender/`):** Encrypts regular open Quetta tabs client-side (`PBKDF2-SHA256` + `AES-256-GCM`) and uploads the ciphertext to a private GitHub repository.
 - **PC Viewer (`companion/pc-viewer/`):** Pulls and decrypts snapshots inside **Helium** or any standard Chromium browser (Chrome, Edge, Brave, Vivaldi).
 
-Your existing offline backup extension in `extension/` (`v1.3.0`) remains completely untouched and offline-only.
+Your existing offline backup extension in `extension/` (`v1.3.1`) remains completely untouched and offline-only.
 
 ## 1. Create a Dedicated Private GitHub Repository & Token
 
