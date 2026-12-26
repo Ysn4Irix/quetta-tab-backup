@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-26
+
+### Added
+- Added separate E2EE GitHub-backed cloud tab sync companion pair under `companion/` (`v0.1.0`): shared `PBKDF2-SHA256` (310,000 iterations) + `AES-256-GCM` crypto, schema, and GitHub Contents API adapter (`companion/shared/`), Android sender (`companion/android-sender/`), and Helium/Chromium PC viewer (`companion/pc-viewer/`).
+- Added companion packager (`scripts/build_companion.py`), five companion test suites (`tests/sync-{crypto,schema,adapter,sender,viewer}.test.cjs`), `docs/SYNC_SETUP.md`, and `docs/plans/cloud-tab-sync.md`.
+
+### Changed
+- Extended `package.json` (`check`, `test`, `build:companion`) and `.github/workflows/ci.yml` to verify companion modules and packaging.
+- Compacted `DESIGN.md` to its token/component map (full original moved to `.impeccable/design-full.md`) and disabled the Impeccable design hook in `.impeccable/config.json`.
+- Bumped `extension/manifest.json` and `package.json` to `1.3.0` for release parity; offline backup runtime code in `extension/`, `legacy/v1.0/`, and `releases/` is unchanged from `1.2.1`.
+
 ## [1.2.1] - 2026-12-16
 
 ### Added
