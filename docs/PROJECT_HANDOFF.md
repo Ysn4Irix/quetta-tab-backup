@@ -10,9 +10,7 @@ The intended backup is URL recovery following a session/tab loss, not cookies, l
 - **1.1.0:** persists a due timestamp, stops creating all alarms, and checks on device or browser activity. Adds idle permission. Both original installable releases are included. The user approved `v1.1.0` on-device test results.
 - **1.1.1:** centralized daily download failure rollback inside `checkDownload` (so late failures discovered via panel `refresh`/`activity` also restore `nextDailyAt`) and added startup/due recovery (`recoverRunning`) for interrupted `"running"` jobs. Verified with simulated API tests.
 - **1.2.0:** added local PNG extension icons (`extension/icons/icon-{16,32,48,128}.png`), centralized copy in `extension/strings.js`, and rebuilt `panel.html`/`panel.css`/`panel.js` against `DESIGN.md`.
-- **1.2.1:** added zero-dependency CRX3 builder (`scripts/build_crx.py`), `tests/crx.test.cjs`, idempotent tag release updates in `.github/workflows/release.yml`, and polished `README.md`.
-- **1.3.0:** added separate E2EE GitHub tab sync companion pair under `companion/` (`v0.1.0`), companion packager/tests/docs, compacted `DESIGN.md` (`.impeccable/design-full.md`), and disabled `.impeccable/config.json` hook.
-- **1.3.1:** extended `.github/workflows/release.yml` to build, verify, and attach both companion `.zip` and signed `.crx` packages (6 total artifacts, 3 distinct required signing secrets). Offline backup runtime code in `extension/` is unchanged from `1.2.1`; on-device verification for 1.1.1/1.2.x/1.3.x changes pending.
+- **1.2.1:** added zero-dependency CRX3 builder (`scripts/build_crx.py`), `tests/crx.test.cjs`, idempotent tag release updates in `.github/workflows/release.yml`, and polished `README.md`. On-device verification for 1.1.1/1.2.x changes pending.
 
 ## Architecture
 

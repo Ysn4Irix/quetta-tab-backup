@@ -7,27 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.3.1] - 2026-12-26
-
-### Added
-- Updated `.github/workflows/release.yml` to build, verify, and attach both companion extension `.zip` archives and signed `.crx` packages (`Quetta_Sync_Android` and `Quetta_PC_Tab_Viewer`) alongside the main offline extension `.zip` and `.crx` using three distinct required signing secrets (`CRX_PRIVATE_KEY_PEM`, `CRX_SYNC_ANDROID_KEY_PEM`, `CRX_PC_VIEWER_KEY_PEM`).
-- Added CRX3 extension ID uniqueness verification, companion manifest privacy/permission guardrails, and `tests/sync-*.test.cjs` / `scripts/build_companion.py` syntax checks to the release workflow.
-
-### Changed
-- Updated `docs/ci-cd.md` and `docs/SYNC_SETUP.md` to document the 6-artifact release flow and separate signing key setup.
-- Bumped `extension/manifest.json` and `package.json` to `1.3.1` while keeping `v1.3.0` immutable; offline backup runtime code in `extension/` and companion code in `companion/` (`v0.1.0`) are unchanged.
-
-## [1.3.0] - 2026-12-26
-
-### Added
-- Added separate E2EE GitHub-backed cloud tab sync companion pair under `companion/` (`v0.1.0`): shared `PBKDF2-SHA256` (310,000 iterations) + `AES-256-GCM` crypto, schema, and GitHub Contents API adapter (`companion/shared/`), Android sender (`companion/android-sender/`), and Helium/Chromium PC viewer (`companion/pc-viewer/`).
-- Added companion packager (`scripts/build_companion.py`), five companion test suites (`tests/sync-{crypto,schema,adapter,sender,viewer}.test.cjs`), `docs/SYNC_SETUP.md`, and `docs/plans/cloud-tab-sync.md`.
-
-### Changed
-- Extended `package.json` (`check`, `test`, `build:companion`) and `.github/workflows/ci.yml` to verify companion modules and packaging.
-- Compacted `DESIGN.md` to its token/component map (full original moved to `.impeccable/design-full.md`) and disabled the Impeccable design hook in `.impeccable/config.json`.
-- Bumped `extension/manifest.json` and `package.json` to `1.3.0` for release parity; offline backup runtime code in `extension/`, `legacy/v1.0/`, and `releases/` is unchanged from `1.2.1`.
-
 ## [1.2.1] - 2026-12-16
 
 ### Added

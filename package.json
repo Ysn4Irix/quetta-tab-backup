@@ -1,14 +1,13 @@
 {
   "name": "quetta-local-tab-backup",
-  "version": "1.3.1",
+  "version": "1.2.1",
   "private": true,
   "description": "No-root, local-only Quetta Android tab URL backup extension",
   "scripts": {
-    "check": "node --check extension/worker.js && node --check extension/strings.js && node --check extension/panel.js && node --check companion/shared/crypto.js && node --check companion/shared/schema.js && node --check companion/shared/adapters/github-repo.js && node --check companion/android-sender/worker.js && node --check companion/android-sender/strings.js && node --check companion/android-sender/panel.js && node --check companion/pc-viewer/background.js && node --check companion/pc-viewer/strings.js && node --check companion/pc-viewer/popup.js && node --check companion/pc-viewer/viewer.js && node --check companion/pc-viewer/settings.js",
-    "test": "node tests/legacy.test.cjs && node tests/wake.test.cjs && node tests/crx.test.cjs && node tests/sync-crypto.test.cjs && node tests/sync-schema.test.cjs && node tests/sync-adapter.test.cjs && node tests/sync-sender.test.cjs && node tests/sync-viewer.test.cjs",
+    "check": "node --check extension/worker.js && node --check extension/strings.js && node --check extension/panel.js",
+    "test": "node tests/legacy.test.cjs && node tests/wake.test.cjs && node tests/crx.test.cjs",
     "build": "python3 scripts/build.py",
-    "build:crx": "python3 scripts/build_crx.py",
-    "build:companion": "python3 scripts/build_companion.py"
+    "build:crx": "python3 scripts/build_crx.py"
   },
   "engines": {"node": ">=18"}
 }

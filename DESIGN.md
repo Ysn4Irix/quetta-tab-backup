@@ -108,21 +108,44 @@ components:
 
 # Local Tab Backup: Crisp Tool
 
-<!-- impeccable:design-map -->
-Name: Local Tab Backup — Crisp Tool
-Colors: primary #0F766E, primary-hover #115E59, on-primary #FFFFFF, accent-tint #CCFBF1, surface-light #FFFFFF, card-light #F9FAFB, card-alt-light #F3F4F6, border-light #D1D5DB, border-strong-light #6B7280, on-surface-light #111827 (+24 more in the frontmatter)
-Fonts: system-ui (headline-md, section-label, body-md, body-sm, button-primary, button-secondary)
-Type sizes: headline-md 17px, section-label 12px, body-md 13px, body-sm 12px, button-primary 14px, button-secondary 13px
-Spacing: xs 4px, sm 8px, md 12px, lg 16px
-Radius: sm 6px, md 7px, lg 8px, icon 28px, full 999px
-Don't:
-- Don't add decorative pills/badges for version numbers, interval labels, or static metadata.
-- Don't introduce external fonts, icon CDNs, network calls, or em dash (`—`) characters.
-Do:
-- Do keep every control backed by real worker behavior (`Save now`, `Test wake backup`, `Refresh status`, `<details>` toggle) and preserve loading/empty/error states.
-- Do wrap long file paths and error strings with `overflow-wrap: anywhere` so narrow viewports never overflow horizontally.
-Components (4): Buttons, Status Badge, Guidance (`<details>`), Externalized Copy
-Map: extension/strings.js
-Map: AGENTS.md
-Map: extension/icons/icon-16.png
-Full: .impeccable/design-full.md (read a section when you need its detail)
+## Overview
+- **Status:** Owner-selected direction (`Icon B + Direction B`) from [ui-icon-preview.html](C:/Users/lenovo/.gemini/antigravity/brain/dc7f55a9-a2dc-4a73-8e94-d713029f827c/ui-icon-preview.html).
+- **Liveliness Dials:** `ENERGY 2` (crisp contrast and focused teal accent), `RHYTHM 2` (schedule highlight card, action grid, compact run cards, collapsible help), `MOTION 1` (instant, low-overhead mobile extension panel; respects `prefers-reduced-motion`).
+- **Audience & Context:** Quetta Browser Android users inspecting tab backup readiness and triggering manual or wake-test snapshots in a narrow popup (`320px` to `420px`) or `options_ui` tab (`540px` max container).
+
+## Colors
+- **Primary (`#0F766E` / hover `#115E59`, text `#FFFFFF`):** Reserved exclusively for the primary `Save now` action and active focus accent (`>= 5.4:1` contrast with white text).
+- **Light & Dark Neutral Surfaces:** Uses system `color-scheme: light dark` with CSS custom properties mapping light (`#FFFFFF` / `#F9FAFB` / `#111827`) and dark (`#111315` / `#1A1D21` / `#F3F4F6`) layers so both modes keep `>= 4.5:1` WCAG AA contrast.
+- **Semantic Status Palette:** Dynamic status pill and inline error alert use paired background/foreground tokens (`Protected`, `Due`, `Requested`, `Action needed`). No decorative color badges.
+
+## Typography
+- System sans-serif stack (`system-ui, -apple-system, sans-serif`) for zero network requests and native Android legibility.
+- Minimum readable text size is `12px` (`body-sm`, `section-label`), with `17px` bold title (`headline-md`) and `13px` semibold run states (`body-md`).
+
+## Layout
+- Single-column mobile-first stack (`min-width: 290px`, `max-width: 540px`, `16px` outer padding, `8px–12px` vertical rhythm).
+- Top bar pairs the `36px` extension icon and title/subtitle with a single dynamic daily status badge.
+- Primary `Save now` button spans full width above a responsive action row (`Test wake backup (5m)` and `Refresh status`, stacked on `< 420px` popup width and two-column on `>= 420px` options tab).
+- Run history cards (`Last scheduled backup`, `Last manual backup`, full-span `Wake test (5 minutes)`) switch from 1 column on narrow popups to 2 columns on wider tabs.
+
+## Elevation & Depth
+- Flat crisp borders (`1px solid` neutral border tokens) define card boundaries instead of soft drop shadows or glassmorphism, preserving clean hierarchy in both light and dark modes.
+
+## Shapes
+- Sharp, consistent tool radii: `8px` for cards and `<details>` help container, `7px` for action buttons, `6px` for inline error banners, and `999px` only for the dynamic daily status pill.
+
+## Components
+- **Buttons:** `min-height: 44px` tap targets, `cursor: pointer`, distinct hover/active/disabled states (`cursor: not-allowed`), and `2px` visible `:focus-visible` outline.
+- **Status Badge:** Rendered solely for live daily schedule status (`Protected`, `Due`, `Requested`, `Action needed`).
+- **Guidance (`<details>`):** Collapsible `How wake backup and Quetta_Backups work` section keeps first-screen height compact while preserving essential user instructions.
+- **Externalized Copy:** All user-facing strings live in `extension/strings.js` (`AGENTS.md` UI Text Management) with zero em dashes (`—`).
+
+## Iconography
+- **Extension Icon (`Icon B`):** Rounded-square (`rx=28` on `128x128` grid) `#0F766E` background, `#F8FAFC` archive lid (`24,28,80x20,rx=8`), `#CCFBF1` archive body (`28,54,72x46,rx=10`), and `#0F766E` downward backup arrow (`stroke-width=7.5`, rounded caps/joins).
+- **Shipped Assets:** Rasterized local PNG files at `extension/icons/icon-16.png`, `icon-32.png`, `icon-48.png`, and `icon-128.png` wired to `manifest.json` (`icons` and `action.default_icon`) and `panel.html` header (`36x36` display from `icon-48.png`).
+
+## Do's and Don'ts
+- **Do** keep every control backed by real worker behavior (`Save now`, `Test wake backup`, `Refresh status`, `<details>` toggle) and preserve loading/empty/error states.
+- **Do** wrap long file paths and error strings with `overflow-wrap: anywhere` so narrow viewports never overflow horizontally.
+- **Don't** add decorative pills/badges for version numbers, interval labels, or static metadata.
+- **Don't** introduce external fonts, icon CDNs, network calls, or em dash (`—`) characters.
