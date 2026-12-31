@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-31
+
+### Added
+- Merged `chrome.windows.getAll({ populate: true })` (when supported) with `chrome.tabs.query({})` in `extension/worker.js` to capture any extra regular tabs exposed via the windows API while excluding incognito windows and tabs.
+- Added a passive local tab registry (`knownTabs` in `chrome.storage.local`, capped at 2,000 entries) updated on `tabs.onCreated`, `tabs.onUpdated`, `tabs.onActivated`, `tabs.onReplaced`, `tabs.onRemoved`, startup, window focus, and panel refresh so regular tabs that Quetta Android unloads from memory remain included in backups until closed or cleared.
+- Added a **Remembered regular tabs** status row and **Clear remembered** button in `extension/panel.html`, `extension/panel.css`, `extension/panel.js`, and `extension/strings.js`, plus live vs. remembered URL counts in backup headers and run diagnostics.
+- Added regression tests in `tests/wake.test.cjs` covering `windows.getAll` merge, passive `knownTabs` tracking, simulated Quetta restarts with reassigned tab IDs, duplicate live URL preservation, incognito/extension-page exclusion, and `clearKnown`.
+
+### Changed
+- Continued directly from the reverted `1.2.1` offline-only baseline (after reverting the experimental `1.3.x` companion sync commits) and bumped to `1.4.0` to stay strictly above existing `v1.3.0`/`v1.3.1` tags without expanding permissions or adding any network calls.
+
 ## [1.2.1] - 2026-12-16
 
 ### Added
