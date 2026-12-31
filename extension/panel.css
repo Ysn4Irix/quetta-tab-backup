@@ -235,6 +235,22 @@ h1 {
   border-top: 1px solid var(--border);
 }
 
+.memory-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.memory-summary {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
 .inline-alert {
   margin: 8px 0 0;
   padding: 7px 9px;
@@ -292,6 +308,13 @@ button.btn-secondary {
 
 button.btn-secondary:hover:not(:disabled) {
   background-color: var(--card-alt);
+}
+
+button.btn-compact {
+  width: auto;
+  flex-shrink: 0;
+  padding: 8px 12px;
+  font-size: 12px;
 }
 
 button:active:not(:disabled) {

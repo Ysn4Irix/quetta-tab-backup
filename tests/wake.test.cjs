@@ -9,14 +9,16 @@ let now=Date.now(), idle='active', id=0, created=0;
 const day=86400000;
 class Clock extends Date{constructor(...a){super(...(a.length?a:[now]))} static now(){return now}}
 let tabs=[{url:'https://example.com/a'},{url:'https://example.com/b'},{url:'chrome-extension://local/panel.html'},{incognito:true,url:'https://private.test'}];
+let windowsList=[];
+let tabsById={};
 function startup() {
  const chrome={
   runtime:{id:'local',getURL:()=> 'chrome-extension://local/',onMessage:event(),onInstalled:event(),onStartup:event()},
   alarms:{clear:async n=>delete alarms[n],create:async()=>{created++; throw Error('Should not schedule an alarm')},onAlarm:event()},
   idle:{queryState:async()=>idle,setDetectionInterval:()=>{},onStateChanged:event()},
   storage:{local:{set:async data=>Object.assign(store,structuredClone(data)),get:async keys=>Object.fromEntries([keys].flat().map(k=>[k,structuredClone(store[k])]))}},
-  tabs:{query:async()=>tabs,onActivated:event()},
-  windows:{onFocusChanged:event()},
+  tabs:{query:async()=>tabs,get:async tid=>{if(!tabsById[tid]) throw Error('No tab'); return tabsById[tid]},onCreated:event(),onUpdated:event(),onActivated:event(),onReplaced:event(),onRemoved:event()},
+  windows:{getAll:async()=>windowsList,onFocusChanged:event()},
   downloads:{download:async opt=>{const next=++id;downloads[next]={id:next,filename:opt.filename,state:'complete',url:opt.url};return next},search:async(q={})=>q.id!==undefined?(downloads[q.id]?[downloads[q.id]]:[]):Object.values(downloads),onChanged:event()}
  };
  vm.runInNewContext(code,{chrome,console,Date:Clock,encodeURIComponent,setTimeout,clearTimeout});
@@ -128,5 +130,60 @@ function startup() {
  assert.equal(store.run_test.error,'Backup interrupted before confirmation.');
  chrome.tabs.onActivated.emit({tabId:1});await call('refresh');
  assert.equal(id,7);
- console.log('PASS: no alarms, locked/idle deferral, wake-triggered test, persistent overdue state, fallback tab activation, deduplication, retry after failure, refresh rollback, worker recovery; manual backup.');
+ // Unloaded-tab resilience: windows.getAll merge + passive local tab registry.
+ tabs=[{id:10,url:'https://live-one.example/'},{id:11,url:'https://live-one.example/'}];
+ windowsList=[
+  {id:1,incognito:false,tabs:[{id:10,url:'https://live-one.example/'},{id:12,url:'https://from-windows.example/'}]},
+  {id:2,incognito:true,tabs:[{id:99,url:'https://secret-window.example/'}]}
+ ];
+ tabsById={
+  13:{id:13,url:'https://visited-earlier.example/',incognito:false},
+  14:{id:14,url:'https://will-close.example/',incognito:false},
+  15:{id:15,url:'https://incognito-tab.example/',incognito:true},
+  16:{id:16,url:'https://replaced-new.example/',incognito:false}
+ };
+ chrome.tabs.onCreated.emit({id:14,url:'https://will-close.example/',incognito:false});
+ chrome.tabs.onActivated.emit({tabId:13});
+ chrome.tabs.onActivated.emit({tabId:15});
+ chrome.tabs.onUpdated.emit(13,{url:'https://visited-updated.example/'},{id:13,url:'https://visited-updated.example/',incognito:false});
+ chrome.tabs.onCreated.emit({id:17,url:'https://replaced-old.example/',incognito:false});
+ chrome.tabs.onReplaced.emit(16,17);
+ chrome.tabs.onRemoved.emit(14);
+ await call('manual');
+ assert.equal(id,8);
+ const mergedText=decodeURIComponent(downloads[8].url.replace(/^data:text\/plain;charset=utf-8,/,''));
+ // Live: 10 (dup), 11 (dup), 12 (from windows.getAll) = 3 live; Remembered unloaded: 13 + 16 = 2 remembered; Total = 5.
+ assert.equal(store.run_manual.liveUrlCount,3);
+ assert.equal(store.run_manual.rememberedCount,2);
+ assert.equal(store.run_manual.urlCount,5);
+ assert.ok(mergedText.includes('https://from-windows.example/'));
+ assert.ok(mergedText.includes('https://visited-updated.example/'));
+ assert.ok(mergedText.includes('https://replaced-new.example/'));
+ assert.ok(!mergedText.includes('https://will-close.example/'));
+ assert.ok(!mergedText.includes('https://secret-window.example/'));
+ assert.ok(!mergedText.includes('https://incognito-tab.example/'));
+ assert.equal(mergedText.split('https://live-one.example/').length-1,2,'Duplicate live URLs must be preserved');
+ // Simulated Quetta restart: browser drops unloaded tabs and reassigns tab 10 -> 110.
+ tabs=[{id:110,url:'https://live-one.example/'}];
+ windowsList=[];
+ ({chrome,call}=startup());
+ await call('manual');
+ assert.equal(id,9);
+ const afterRestart=decodeURIComponent(downloads[9].url.replace(/^data:text\/plain;charset=utf-8,/,''));
+ // Live: 110 (live-one); Remembered: 12, 13, 16 (old 10 & 11 match liveUrlSet so not duplicated).
+ assert.equal(store.run_manual.liveUrlCount,1);
+ assert.equal(store.run_manual.rememberedCount,3);
+ assert.equal(store.run_manual.urlCount,4);
+ assert.equal(afterRestart.split('https://live-one.example/').length-1,1,'Reassigned ID must not duplicate live URL');
+ assert.ok(afterRestart.includes('https://from-windows.example/'));
+ assert.ok(afterRestart.includes('https://visited-updated.example/'));
+ assert.ok(afterRestart.includes('https://replaced-new.example/'));
+ // Navigating an existing tracked tab to ownOrigin removes it from knownTabs.
+ chrome.tabs.onUpdated.emit(12,{url:'chrome-extension://local/panel.html'},{id:12,url:'chrome-extension://local/panel.html',incognito:false});
+ await call('refresh');
+ assert.equal(store.knownTabs['12'],undefined);
+ // clearKnown wipes remembered tabs cleanly.
+ await call('clearKnown');
+ assert.deepEqual(store.knownTabs,{});
+ console.log('PASS: no alarms, locked/idle deferral, wake-triggered test, persistent overdue state, fallback tab activation, deduplication, retry after failure, refresh rollback, worker recovery, windows.getAll merge, passive knownTabs registry, clearKnown; manual backup.');
 })().catch(e=>{console.error(e);process.exit(1)});

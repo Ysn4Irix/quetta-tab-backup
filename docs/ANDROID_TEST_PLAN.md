@@ -7,6 +7,8 @@
 - [ ] Use Quetta native select-all/share-tabs export as a baseline when available.
 - [ ] Press Save now; check that a TXT file exists in the requested Quetta_Backups directory.
 - [ ] Compare native tab URLs and exported URLs (including inactive ones), not just counts. Do not share real URLs in diagnostics.
+- [ ] Visit 2–3 regular tabs, restart Quetta (so background tabs become unloaded), press Save now, and confirm previously visited unloaded tabs remain backed up under remembered tabs.
+- [ ] Close one remembered tab, press Save now, and verify the closed URL is removed. Test **Clear remembered** and confirm count resets to 0.
 - [ ] Verify no tabs were closed, reloaded or changed, and no incognito tabs were included.
 - [ ] Save again; confirm earlier file remains.
 

@@ -1,7 +1,7 @@
 "use strict";
 const S = globalThis.UI_STRINGS;
 const $ = id => document.getElementById(id);
-const buttons = ["save", "test", "refresh"].map($);
+const buttons = ["save", "test", "refresh", "clear-known"].map($);
 const showTime = n => (typeof n === "number" ? new Date(n).toLocaleString() : S.timeUnknown);
 
 function hydrateStrings() {
@@ -10,7 +10,7 @@ function hydrateStrings() {
     const key = el.dataset.str;
     if (typeof S[key] === "string") el.textContent = S[key];
   }
-  for (const id of ["schedule", "activity", "manual", "locked", "daily"]) {
+  for (const id of ["schedule", "activity", "memory", "manual", "locked", "daily"]) {
     const p = document.createElement("p");
     p.className = "detail";
     p.textContent = S.loading;
@@ -46,7 +46,7 @@ function renderRun(id, run) {
   if (run.scheduledAt) line(el, S.duePrefix + showTime(run.scheduledAt));
   if (run.startedAt) line(el, S.startedPrefix + showTime(run.startedAt));
   if (run.activity) line(el, S.triggerPrefix + run.activity);
-  if (run.urlCount !== undefined) line(el, S.formatUrlCount(run.urlCount, run.returnedTabs));
+  if (run.urlCount !== undefined) line(el, S.formatUrlCount(run.urlCount, run.returnedTabs, run.rememberedCount, run.liveUrlCount));
   if (run.missing) line(el, S.formatMissingUrls(run.missing));
   if (run.file) line(el, S.filePrefix + (run.actualFile || run.file));
   if (run.error) line(el, run.error);
@@ -56,6 +56,7 @@ async function render() {
   const data = await chrome.storage.local.get([
     "nextDailyAt",
     "activityStatus",
+    "knownTabs",
     "run_manual",
     "run_test",
     "run_daily"
@@ -90,6 +91,16 @@ async function render() {
     line(activity, S.emptyActivity);
   }
 
+  const memory = $("memory");
+  memory.replaceChildren();
+  const knownCount =
+    data.knownTabs && typeof data.knownTabs === "object" && !Array.isArray(data.knownTabs)
+      ? Object.keys(data.knownTabs).length
+      : 0;
+  line(memory, S.formatRememberedCount(knownCount), "run-state");
+  line(memory, S.rememberedHint);
+  $("clear-known").disabled = knownCount === 0;
+
   const alertEl = $("schedule-error");
   if (data.run_daily?.state === "error" && data.run_daily?.error) {
     alertEl.textContent = data.run_daily.error;
@@ -110,15 +121,15 @@ async function invoke(type) {
   try {
     const result = await chrome.runtime.sendMessage({type});
     if (!result?.ok) throw new Error(result?.error || S.workerErrorFallback);
-    await render();
-    $("notice").textContent = type === "test" ? S.noticeTest : S.noticeUpdated;
+    $("notice").textContent =
+      type === "test" ? S.noticeTest : type === "clearKnown" ? S.noticeCleared : S.noticeUpdated;
   } catch (e) {
     $("notice").textContent = String(e?.message || e);
+  } finally {
+    buttons.forEach(b => (b.disabled = false));
     try {
       await render();
     } catch (_) {}
-  } finally {
-    buttons.forEach(b => (b.disabled = false));
   }
 }
 
@@ -126,5 +137,6 @@ hydrateStrings();
 $("save").addEventListener("click", () => invoke("manual"));
 $("test").addEventListener("click", () => invoke("test"));
 $("refresh").addEventListener("click", () => invoke("activity"));
+$("clear-known").addEventListener("click", () => invoke("clearKnown"));
 chrome.storage?.onChanged?.addListener(() => render().catch(console.error));
 invoke(document.visibilityState === "visible" && document.hasFocus() ? "activity" : "refresh");

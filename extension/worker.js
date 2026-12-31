@@ -3,6 +3,8 @@ const DAILY = "local-tab-backup-daily";
 const TEST = "local-tab-backup-test";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const RETRY_MS = 60 * 1000;
+const KNOWN_TABS = "knownTabs";
+const MAX_KNOWN_TABS = 2000;
 const ownOrigin = chrome.runtime.getURL("");
 let work = Promise.resolve();
 const serial = (job) => {
@@ -16,6 +18,134 @@ const key = kind => "run_" + kind;
 
 async function put(kind, data) {
   await chrome.storage.local.set({[key(kind)]: data});
+}
+function cleanUrl(tab) {
+  return String(tab?.url || tab?.pendingUrl || "").trim().replace(/[\r\n]/g, "");
+}
+function isRegularTab(tab) {
+  if (!tab || tab.incognito) return false;
+  const url = cleanUrl(tab);
+  return !url.startsWith(ownOrigin);
+}
+async function readKnownTabs() {
+  const data = await chrome.storage.local.get(KNOWN_TABS);
+  const raw = data?.[KNOWN_TABS];
+  return raw && typeof raw === "object" && !Array.isArray(raw) ? {...raw} : {};
+}
+async function saveKnownTabs(known) {
+  const entries = Object.entries(known);
+  if (entries.length > MAX_KNOWN_TABS) {
+    entries.sort((a, b) => (b[1]?.seenAt || 0) - (a[1]?.seenAt || 0));
+    known = Object.fromEntries(entries.slice(0, MAX_KNOWN_TABS));
+  }
+  await chrome.storage.local.set({[KNOWN_TABS]: known});
+  return known;
+}
+async function recordTabs(tabs) {
+  if (!Array.isArray(tabs) || !tabs.length) return await readKnownTabs();
+  const known = await readKnownTabs();
+  const now = Date.now();
+  let changed = false;
+  for (const tab of tabs) {
+    if (!Number.isInteger(tab?.id)) continue;
+    const idKey = String(tab.id);
+    const url = cleanUrl(tab);
+    if (tab.incognito || (url && url.startsWith(ownOrigin))) {
+      if (Object.prototype.hasOwnProperty.call(known, idKey)) {
+        delete known[idKey];
+        changed = true;
+      }
+      continue;
+    }
+    if (!url) continue;
+    const prev = known[idKey];
+    if (!prev || prev.url !== url) {
+      known[idKey] = {url, seenAt: now};
+      changed = true;
+    } else if (now - (prev.seenAt || 0) >= 60 * 1000) {
+      known[idKey] = {url, seenAt: now};
+      changed = true;
+    }
+  }
+  return changed ? await saveKnownTabs(known) : known;
+}
+async function recordTabById(tabId) {
+  if (!Number.isInteger(tabId) || !chrome.tabs?.get) return;
+  try {
+    const tab = await chrome.tabs.get(tabId);
+    if (tab) await recordTabs([tab]);
+  } catch (_) {}
+}
+async function removeKnownTab(tabId) {
+  if (!Number.isInteger(tabId)) return;
+  const idKey = String(tabId);
+  const known = await readKnownTabs();
+  if (!Object.prototype.hasOwnProperty.call(known, idKey)) return;
+  delete known[idKey];
+  await saveKnownTabs(known);
+}
+async function replaceKnownTab(addedTabId, removedTabId) {
+  const known = await readKnownTabs();
+  let changed = false;
+  if (Number.isInteger(removedTabId)) {
+    const oldKey = String(removedTabId);
+    const entry = known[oldKey];
+    if (entry) {
+      delete known[oldKey];
+      changed = true;
+      if (Number.isInteger(addedTabId)) {
+        known[String(addedTabId)] = {...entry, seenAt: Date.now()};
+      }
+    }
+  }
+  if (changed) await saveKnownTabs(known);
+  await recordTabById(addedTabId);
+}
+async function clearKnownTabs() {
+  await chrome.storage.local.set({[KNOWN_TABS]: {}});
+}
+async function collectLiveTabs() {
+  if (!chrome.tabs?.query) throw new Error("Tabs API unavailable.");
+  const raw = await chrome.tabs.query({});
+  if (!Array.isArray(raw)) throw new Error("Tabs API returned an invalid result.");
+  const merged = [...raw];
+  const byId = new Map();
+  for (let i = 0; i < merged.length; i++) {
+    if (Number.isInteger(merged[i]?.id)) byId.set(merged[i].id, i);
+  }
+  if (chrome.windows?.getAll) {
+    try {
+      const windows = await chrome.windows.getAll({populate: true});
+      if (Array.isArray(windows)) {
+        for (const win of windows) {
+          if (!win || win.incognito || !Array.isArray(win.tabs)) continue;
+          for (const tab of win.tabs) {
+            if (!tab || tab.incognito) continue;
+            if (Number.isInteger(tab.id)) {
+              if (!byId.has(tab.id)) {
+                byId.set(tab.id, merged.length);
+                merged.push(tab);
+              } else {
+                const idx = byId.get(tab.id);
+                if (!cleanUrl(merged[idx]) && cleanUrl(tab)) merged[idx] = tab;
+              }
+            } else if (!raw.length) {
+              merged.push(tab);
+            }
+          }
+        }
+      }
+    } catch (_) {
+      // windows.getAll({populate: true}) is optional on mobile Chromium builds.
+    }
+  }
+  return merged;
+}
+async function syncKnownTabs() {
+  try {
+    const live = await collectLiveTabs();
+    await recordTabs(live);
+  } catch (_) {}
 }
 // No alarms are scheduled in this version. Old alarms are cleared on startup
 // to migrate users who updated in place rather than reinstalling.
@@ -98,6 +228,7 @@ async function recoverRunning(kind, run) {
 async function initSchedule() {
   await clearLegacyAlarms();
   const dueAt = await getDailyDue();
+  await syncKnownTabs();
   const runs = await chrome.storage.local.get(["manual", "test", "daily"].map(key));
   for (const kind of ["manual", "test", "daily"]) {
     const run = runs[key(kind)];
@@ -131,24 +262,39 @@ async function snapshot(kind, scheduledAt, activity = "manual") {
   };
   await put(kind, run);
   try {
-    if (!chrome.tabs?.query) throw new Error("Tabs API unavailable.");
-    const raw = await chrome.tabs.query({});
-    if (!Array.isArray(raw)) throw new Error("Tabs API returned an invalid result.");
-    const tabs = raw.filter(t => !t.incognito && !String(t.url || t.pendingUrl || "").startsWith(ownOrigin));
-    const urls = tabs.map(t => String(t.url || t.pendingUrl || "").trim().replace(/[\r\n]/g, "")).filter(Boolean);
-    run.returnedTabs = tabs.length;
+    const raw = await collectLiveTabs();
+    const liveTabs = raw.filter(isRegularTab);
+    const liveUrls = liveTabs.map(cleanUrl).filter(Boolean);
+    const known = await recordTabs(raw);
+    const liveIds = new Set(liveTabs.filter(t => Number.isInteger(t.id)).map(t => String(t.id)));
+    const liveUrlSet = new Set(liveUrls);
+    const rememberedUrls = Object.entries(known)
+      .filter(([idKey]) => !liveIds.has(idKey))
+      .sort((a, b) => (b[1]?.seenAt || 0) - (a[1]?.seenAt || 0))
+      .map(([, entry]) => String(entry?.url || "").trim().replace(/[\r\n]/g, ""))
+      .filter(url => url && !url.startsWith(ownOrigin) && !liveUrlSet.has(url));
+    const urls = [...liveUrls, ...rememberedUrls];
+    run.returnedTabs = liveTabs.length;
+    run.liveUrlCount = liveUrls.length;
+    run.rememberedCount = rememberedUrls.length;
     run.urlCount = urls.length;
-    run.missing = tabs.length - urls.length;
+    run.missing = liveTabs.length - liveUrls.length;
     if (!urls.length) throw new Error("No readable tab URLs; no empty backup was saved.");
     if (!chrome.downloads?.download) throw new Error("Downloads API unavailable.");
-    const content = [
+    const lines = [
       "# Local Tab Backup — " + iso(run.startedAt),
       "# Trigger: " + kind + " (" + activity + ")",
       "# Scheduled: " + (scheduledAt ? iso(scheduledAt) : "manual"),
-      "# Readable URLs: " + urls.length + " of " + tabs.length + " regular tabs returned by the browser API",
-      "# Compare count with Quetta's native tab overview. Unreported tabs cannot be detected.",
-      ...urls
-    ].join("\n") + "\n";
+      "# Live URLs from browser API: " + liveUrls.length + " of " + liveTabs.length + " regular tabs returned",
+      "# Remembered unloaded tabs: " + rememberedUrls.length + " (total backed up: " + urls.length + ")",
+      "# Compare count with Quetta's native tab overview. Tabs unloaded before first visit cannot be detected.",
+      ...liveUrls
+    ];
+    if (rememberedUrls.length) {
+      lines.push("# Remembered tabs not returned by the browser API during this snapshot:");
+      lines.push(...rememberedUrls);
+    }
+    const content = lines.join("\n") + "\n";
     await put(kind, run);
     run.state = "requested";
     run.downloadId = await chrome.downloads.download({
@@ -214,11 +360,13 @@ function activity(kind) {
   serial(() => processDue(kind)).catch(console.error);
 }
 chrome.runtime.onMessage.addListener((request, sender, respond) => {
-  if (sender.id !== chrome.runtime.id || !["manual", "test", "refresh", "activity"].includes(request?.type)) return false;
+  if (sender.id !== chrome.runtime.id || !["manual", "test", "refresh", "activity", "clearKnown"].includes(request?.type)) return false;
   serial(async () => {
     if (request.type === "manual") await snapshot("manual", null);
     if (request.type === "test") await scheduleTest();
+    if (request.type === "clearKnown") await clearKnownTabs();
     if (request.type === "refresh" || request.type === "activity") {
+      await syncKnownTabs();
       for (const kind of ["manual", "test", "daily"]) {
         const run = (await chrome.storage.local.get(key(kind)))[key(kind)];
         if (run?.state === "requested") await checkDownload(kind, run);
@@ -238,9 +386,38 @@ try {
 } catch (_) {
   // Some Android Chromium forks expose the namespace but not the methods.
 }
-chrome.tabs?.onActivated?.addListener(() => activity("tab activated"));
+chrome.tabs?.onCreated?.addListener(tab => {
+  serial(() => recordTabs([tab])).catch(console.error);
+});
+chrome.tabs?.onUpdated?.addListener((tabId, changeInfo, tab) => {
+  if (!changeInfo?.url && changeInfo?.status !== "complete") return;
+  serial(async () => {
+    if (tab) {
+      await recordTabs([{...tab, id: tab.id ?? tabId, url: changeInfo.url || tab.url}]);
+    } else {
+      await recordTabById(tabId);
+    }
+  }).catch(console.error);
+});
+chrome.tabs?.onActivated?.addListener(info => {
+  serial(async () => {
+    await recordTabById(info?.tabId);
+    await processDue("tab activated");
+  }).catch(console.error);
+});
+chrome.tabs?.onReplaced?.addListener((addedTabId, removedTabId) => {
+  serial(() => replaceKnownTab(addedTabId, removedTabId)).catch(console.error);
+});
+chrome.tabs?.onRemoved?.addListener(tabId => {
+  serial(() => removeKnownTab(tabId)).catch(console.error);
+});
 chrome.windows?.onFocusChanged?.addListener(windowId => {
-  if (windowId >= 0) activity("browser focused");
+  if (windowId >= 0) {
+    serial(async () => {
+      await syncKnownTabs();
+      await processDue("browser focused");
+    }).catch(console.error);
+  }
 });
 chrome.downloads?.onChanged?.addListener(change => {
   if (!change.state && !change.error) return;

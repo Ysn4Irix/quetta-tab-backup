@@ -12,8 +12,9 @@
 | Guarantee | How It Works |
 | :--- | :--- |
 | **No cloud or network** | Zero external requests, accounts, analytics, or host permissions (`tabs`, `alarms`, `downloads`, `storage`, `idle` only). |
-| **Regular tabs only** | `"incognito": "not_allowed"` and explicit filtering exclude private tabs and extension pages. |
+| **Regular tabs only** | `"incognito": "not_allowed"` and explicit filtering exclude private tabs/windows and extension pages. |
 | **Non-destructive** | Never closes, reloads, activates, or modifies your open tabs to read their URLs. |
+| **Unloaded-tab memory** | Merges `windows.getAll({ populate: true })` and passively remembers visited regular tabs locally (with one-tap clear) so tabs Quetta unloads stay in backups until closed. |
 | **Non-overwriting files** | Saves UTF-8 `.txt` snapshots in `Downloads/Quetta_Backups/` with timestamped names and `conflictAction: "uniquify"`. |
 | **No background alarms** | Clears legacy `v1.0` alarms and creates none; backups run only after device wake or browser activity when due. |
 

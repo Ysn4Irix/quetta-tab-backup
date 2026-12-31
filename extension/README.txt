@@ -13,6 +13,11 @@ Changes from 1.0:
 - No new website host permissions or network requests; new idle permission
   is used only to detect the device's activity/lock state.
 - Existing downloaded backups are unaffected.
+- Unloaded-tab resilience: merges windows.getAll({populate: true}) when
+  available and passively remembers regular tabs you open/visit locally
+  in chrome.storage.local (removing them on close, with a Clear remembered
+  button in the panel) so Quetta unloading inactive tabs does not drop them.
+  Tabs already unloaded before first visit must be tapped once to be remembered.
 
 Install the ZIP using Quetta's local extension import. If this installs as
 a second extension, disable the older version to prevent duplicate backups.
